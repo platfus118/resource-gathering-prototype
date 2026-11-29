@@ -161,6 +161,25 @@ func take_one(filter: Callable) -> ItemData:
 	return null
 
 
+## Removes `amount` of an item (from the last slots first). Returns how
+## many were actually removed. Used by camp crafting.
+func remove(item: ItemData, amount: int) -> int:
+	var left := amount
+	for i in range(slots.size() - 1, -1, -1):
+		if left <= 0:
+			break
+		var s = slots[i]
+		if s != null and s.item == item:
+			var take := mini(left, s.amount)
+			s.amount -= take
+			left -= take
+			if s.amount <= 0:
+				slots[i] = null
+	if left != amount:
+		changed.emit()
+	return amount - left
+
+
 ## Drag & drop inside the grid. Swaps the two slots; if both hold the same
 ## stackable item, merges them instead (like RuneScape banks do).
 func move(from: int, to: int) -> void:

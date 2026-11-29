@@ -7,7 +7,8 @@
 script = ExtResource("1")
 id = &"tin_ore"
 display_name = "Tin Ore"
-description = "Pale, soft grey rock. Found higher up in the mine. Does not stack."
+description = "Pale, soft grey rock. Found higher up in the mine."
+stackable = true
 color = Color(0.72, 0.76, 0.74, 1)
 world_size = Vector2(13, 11)
 smelts_into = ExtResource("2")

@@ -20,15 +20,17 @@ extends StaticBody2D
 @export_range(0.0, 1.0) var wrong_tool_multiplier: float = 0.15
 
 @export_group("Tier")
-## Pick tier needed to mine this vein (1 = the starting pick).
+## The ore level: 1 copper, 2 tin, 3 iron. You need a pick of at least
+## this tier to mine it, and it sets the base-ore cut
+## (GameState.ORE_LEVEL_REDUCTION).
 @export_range(1, 5) var tier: int = 1
 ## Bounce strength (x normal) when your pick is too weak for this vein.
 @export_range(0.0, 1.0) var weak_bounce_factor: float = 0.45
 
 @export_group("Drops")
 @export var ore_item: ItemData
-## One ore flies out per this much damage (with some randomness).
-## A tap of 6 damage = ~1 ore, a charged crit of 30 = ~5.
+## Damage worth one ore at 100% mining on copper. The starting pick's
+## tap (6 damage) = ~1 copper, before the combo.
 @export var damage_per_ore: float = 6.0
 @export var max_ores_per_hit: int = 6
 ## A stackable secondary (stone), dropped by any tool.
@@ -147,15 +149,20 @@ func take_hit(hit: HitInfo) -> void:
 	if hit.source and hit.source.has_method("on_vein_yield"):
 		hit.source.on_vein_yield()
 
-	# Drops: more damage = more ore, times the set's combo multiplier.
+	# Drops: ore = damage share x mining% x (1 - ore level cut) x combo.
+	# Fractions are rolled (0.45 = 45% chance of one ore), so a hard ore
+	# can give nothing on a lone hit; the combo is how you make it pay.
 	if right_tool and ore_item:
 		var mult := Combo.multiplier()
-		var base := clampi(int(dmg / damage_per_ore + randf()), 1, max_ores_per_hit)
-		var n := clampi(int(roundf(base * mult)), 1, max_ores_with_combo)
+		var base := minf(dmg / damage_per_ore, max_ores_per_hit) * GameState.base_ore_factor(tier)
+		var amount := base * mult
+		var n := mini(int(amount) + (1 if randf() < fmod(amount, 1.0) else 0), max_ores_with_combo)
 		for i in n:
 			_drop(ore_item, 1, -hit.direction)
 		Combo.add_set_ore(n)
-		if mult > 1.0:
+		if n == 0:
+			FX.popup_text(global_position + Vector2(0, -62), "crumbs", Color(0.65, 0.6, 0.55), 13)
+		elif mult > 1.0:
 			FX.popup_text(global_position + Vector2(30, -62), "x%.1f" % mult, Color(1.0, 0.85, 0.4), 18)
 	if secondary_item and randf() < secondary_chance:
 		_drop(secondary_item, randi_range(1, 2), -hit.direction)

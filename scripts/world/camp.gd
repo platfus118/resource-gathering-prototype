@@ -1,6 +1,6 @@
 ## Camp: a safe spot in the tower. Reaching one unlocks it for good.
 ## Standing in it refills the parachute, and Interact (Up / W / E) opens
-## the crafting menu (see Recipes for what you can make).
+## the skill tree (see SkillTree for the branches and costs).
 ##
 ## Everything (fire, light, sign, menu) is built in code from the exports,
 ## so a new camp is just: add an Area2D, give it this script, set camp_id.
@@ -73,7 +73,7 @@ func _build_fire() -> void:
 	add_child(sign_label)
 	_prompt = Label.new()
 	_prompt.label_settings = ls
-	_prompt.text = "[Up] Craft"
+	_prompt.text = "[Up] Skills"
 	_prompt.size = Vector2(200, 20)
 	_prompt.position = Vector2(-100, -92)
 	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -109,39 +109,28 @@ func _process(_delta: float) -> void:
 		_refresh_menu()
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if not _menu.visible or _player == null:
-		return
-	# 1..9 crafts the matching row
-	if event is InputEventKey and event.pressed and not event.echo:
-		var n: int = event.keycode - KEY_1
-		var avail := Recipes.available()
-		if n >= 0 and n < avail.size():
-			_craft(avail[n])
-			get_viewport().set_input_as_handled()
-
-
-# ---------------------------------------------------------------- menu
+# ---------------------------------------------------------------- skill tree
+# One column per branch (Visibility / Mine / Gear). A branch with several
+# lines (Mine: Pick + Mining) gets a sub-column per line. Each line shows
+# all its levels top to bottom: owned, the next one (buy it), then locked.
 func _build_menu() -> void:
 	_menu = CanvasLayer.new()
 	_menu.layer = 30
 	_menu.visible = false
 	add_child(_menu)
 	var panel := PanelContainer.new()
-	panel.position = Vector2(24, 170)
-	panel.custom_minimum_size = Vector2(430, 0)
+	panel.position = Vector2(24, 150)
 	_menu.add_child(panel)
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 6)
+	box.add_theme_constant_override("separation", 8)
 	panel.add_child(box)
 	_title = Label.new()
 	_title.add_theme_font_size_override("font_size", 20)
 	box.add_child(_title)
 	_list = VBoxContainer.new()
-	_list.add_theme_constant_override("separation", 4)
 	box.add_child(_list)
 	var hint := Label.new()
-	hint.text = "Press 1-9 or click to craft.  [Up] closes."
+	hint.text = "Click a skill to buy it.  [Up] closes."
 	hint.add_theme_font_size_override("font_size", 13)
 	hint.modulate = Color(1, 1, 1, 0.7)
 	box.add_child(hint)
@@ -150,32 +139,85 @@ func _build_menu() -> void:
 func _refresh_menu() -> void:
 	if _menu == null or not _menu.visible or _player == null:
 		return
-	_title.text = "%s - craft" % camp_name
+	_title.text = "%s - skill tree" % camp_name
 	for c in _list.get_children():
 		c.queue_free()
-	var avail := Recipes.available()
-	if avail.is_empty():
-		var l := Label.new()
-		l.text = "Nothing left to craft (for now)."
-		_list.add_child(l)
-	for i in avail.size():
-		var r: Dictionary = avail[i]
-		var parts := []
-		for id in r.cost:
-			var it := Recipes.item(id)
-			parts.append("%d %s (%d)" % [r.cost[id], it.display_name, _player.inventory.count(it)])
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 18)
+	_list.add_child(row)
+	for branch in SkillTree.BRANCHES:
+		var col := VBoxContainer.new()
+		col.add_theme_constant_override("separation", 6)
+		row.add_child(col)
+		var p := SkillTree.branch_progress(branch)
+		var head := Label.new()
+		head.text = "%s  %d/%d" % [branch.name, p.x, p.y]
+		head.add_theme_font_size_override("font_size", 18)
+		head.add_theme_color_override("font_color", Color(1, 0.85, 0.55))
+		col.add_child(head)
+		var lines_row := HBoxContainer.new()
+		lines_row.add_theme_constant_override("separation", 8)
+		col.add_child(lines_row)
+		for line in branch.lines:
+			lines_row.add_child(_line_column(line))
+
+
+func _line_column(line: Dictionary) -> VBoxContainer:
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 2)
+	var owned := SkillTree.level(line.id)
+	var name_label := Label.new()
+	name_label.text = "%s  %d/%d" % [line.name, owned, line.levels.size()]
+	name_label.add_theme_font_size_override("font_size", 14)
+	col.add_child(name_label)
+	for i in line.levels.size():
+		var lvl: Dictionary = line.levels[i]
+		if i > 0:
+			var link := Label.new()
+			link.text = "|"
+			link.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			link.modulate = Color(1, 1, 1, 0.8 if i <= owned else 0.3)
+			col.add_child(link)
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_NONE
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.text = "%d. %s  -  %s\n     %s" % [i + 1, r.name, ", ".join(parts), r.desc]
-		b.disabled = not Recipes.can_afford(r, _player.inventory)
-		b.pressed.connect(_craft.bind(r))
-		_list.add_child(b)
+		b.custom_minimum_size = Vector2(190, 0)
+		b.add_theme_font_size_override("font_size", 13)
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var text := "%s %d
+%s" % [line.name, i + 1, lvl.desc]
+		if i < owned:
+			b.text = text + "
+OWNED"
+			b.disabled = true
+			b.modulate = Color(0.6, 1.0, 0.65)
+		else:
+			b.text = text + "
+" + _cost_text(lvl)
+			var missing := SkillTree.missing_needs(lvl)
+			if i == owned and missing == "":
+				b.disabled = not SkillTree.can_afford(lvl, _player.inventory)
+				b.pressed.connect(_buy.bind(line))
+			else:
+				b.disabled = true
+				b.modulate = Color(1, 1, 1, 0.45)
+				if missing != "":
+					b.text += "
+needs " + missing
+		col.add_child(b)
+	return col
 
 
-func _craft(r: Dictionary) -> void:
-	if Recipes.craft(r, _player.inventory):
-		FX.popup_text(_player.global_position + Vector2(0, -90), "Crafted %s!" % r.name, Color(0.7, 1, 0.7), 22)
+func _cost_text(lvl: Dictionary) -> String:
+	var parts := []
+	for id in lvl.cost:
+		var it := SkillTree.item(id)
+		parts.append("%d %s (have %d)" % [lvl.cost[id], it.display_name, _player.inventory.count(it)])
+	return ", ".join(parts)
+
+
+func _buy(line: Dictionary) -> void:
+	if SkillTree.buy(line, _player.inventory):
+		FX.popup_text(_player.global_position + Vector2(0, -90), "%s %d!" % [line.name, SkillTree.level(line.id)], Color(0.7, 1, 0.7), 22)
 		FX.shake(0.15)
 		_player.refill_chute()
 	else:

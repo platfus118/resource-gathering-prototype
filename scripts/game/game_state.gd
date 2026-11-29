@@ -36,11 +36,20 @@ var furnace_data := {}
 # listens to `progress_changed` and redraws itself.
 signal progress_changed
 
-## 1 = starting pick. Veins and gates with a higher tier can't be mined yet.
+## Everything below is SET by the skill tree (SkillTree.buy), read by the game.
+## 1 = starting pick. Pick N mines ore level N (1 copper, 2 tin, 3 iron).
 var pick_tier: int = 1
-## Index into LIGHT_RADII. Upgraded with copper (the basic ore).
+## Visibility branch level, index into LIGHT_RADII. Small steps on purpose.
 var light_level: int = 0
-const LIGHT_RADII := [95.0, 150.0, 215.0, 290.0]
+const LIGHT_RADII := [95.0, 125.0, 160.0, 200.0]
+## Mining branch level. Each level adds MINING_STEP to your base ore.
+var mining_level: int = 0
+const MINING_STEP := 0.25
+## How much each ore level cuts your base ore (index = ore level).
+## Copper 0%, tin -40%, iron -70%. Stacked with mining like this:
+##   base ore = mining% x (1 - reduction)   e.g. 150% on iron = 1.5 x 0.3 = 0.45
+## so each new ore is hard again even after a few mining upgrades.
+const ORE_LEVEL_REDUCTION := [0.0, 0.0, 0.4, 0.7]
 ## The parachute is the first thing you craft.
 var has_parachute: bool = false
 ## Seconds of glide in a full canopy.
@@ -50,14 +59,25 @@ var has_jump_reset: bool = false
 var has_dash: bool = false
 ## camp_id -> true once you've reached that camp.
 var camps_unlocked := {}
-## recipe id -> true once crafted (one-off upgrades).
-var recipes_done := {}
+## skill line id -> level bought (see SkillTree).
+var skill_levels := {}
 ## gate_id -> true once broken, so it stays broken.
 var broken_gates := {}
 
 
 func light_radius() -> float:
 	return LIGHT_RADII[clampi(light_level, 0, LIGHT_RADII.size() - 1)]
+
+
+## 1.0 = 100%. Mining I = 1.25, Mining II = 1.5 ...
+func mining_multiplier() -> float:
+	return 1.0 + MINING_STEP * mining_level
+
+
+## Base ore per vein hit for an ore of this level, before the combo.
+func base_ore_factor(ore_level: int) -> float:
+	var red: float = ORE_LEVEL_REDUCTION[clampi(ore_level, 0, ORE_LEVEL_REDUCTION.size() - 1)]
+	return mining_multiplier() * (1.0 - red)
 
 
 func notify_progress() -> void:

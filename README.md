@@ -32,18 +32,26 @@ F5 now starts in the mine, which is rebuilt as a short handcrafted tower
 * **Veins are bigger** in the mine (`radius` 34 instead of 24; it scales
   the art and the hit circle) and each ore covers a longer stretch of
   the tower: 15 copper, 13 tin and 15 iron veins.
-* **Parachute:** first buy at Base Camp. In the air, press jump again and
-  hold to glide/brake; release to dive. Drains while open, refills a bit
-  per vein that yields ore, fully at camps.
+* **Parachute:** first buy at Base Camp. Hold jump while falling (or press
+  it again in the air) to glide; release to dive. It catches you fast
+  (`chute_brake` 6000, ~0.15s from full fall speed), slows your sideways
+  speed to 70% (`glide_speed_multiplier`), and landing with it open never
+  plops you. Drains while open, refills a bit per vein that yields ore,
+  fully at camps. The charge left is the gauge in the top-left corner
+  (`scripts/ui/chute_gauge.gd`), which turns red and blinks when low.
 * **Movement tech:** Jump Reset orb (a bounce gives one air jump) and Dash
   orb (Shift / L), lying on ledges in zones 2 and 3.
 * **Camps:** Base, Tin and Summit. Reaching one unlocks it. Up/W opens
-  the skill tree (click to buy). Ore stacks, so there's no bag limit.
+  the skill tree. It starts from the camp in the middle and branches out:
+  Visibility and Gear to the left, Mine to the right. Each skill is one
+  node you click again for its next level (it shows e.g. 1/3). Costs show
+  a small gem and the name in each ore's colour. Ore stacks, so there's
+  no bag limit.
 * **Skill tree** (`scripts/game/skill_tree.gd`, paid in ore at any camp):
 
   | Branch | Line | Levels |
   |---|---|---|
-  | Visibility | Lantern | 3 small steps of light radius (95 > 125 > 160 > 200): 4 / 8 / 12 copper |
+  | Visibility | Lightly Better | 3 small steps of light radius (95 > 125 > 160 > 200): 4 / 8 / 12 copper |
   | Mine | Pick | Bronze Pick (mines tin): 12 copper. Iron Pick (mines iron): 10 tin |
   | Mine | Mining | +25% base ore each, 125% to 225%: 6 copper, 12 copper, 5 tin, 9 tin, 6 iron (the tin/iron levels need the matching pick) |
   | Gear | Parachute | Parachute: 3 copper. Wide Canopy: 6 tin |

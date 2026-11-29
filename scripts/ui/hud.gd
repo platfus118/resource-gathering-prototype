@@ -18,9 +18,7 @@ func _process(_delta: float) -> void:
 		s += "   Dash: Shift / L"
 	if player:
 		s += "\n\nPick: tier %d    Light: %d/3    Mining: %d%%" % [GameState.pick_tier, GameState.light_level, roundi(GameState.mining_multiplier() * 100)]
-		if GameState.has_parachute:
-			s += "    Chute: %.1f / %.1fs" % [player.chute, GameState.chute_capacity]
-		else:
+		if not GameState.has_parachute:
 			s += "    Chute: buy it at a camp"
 		var tech := []
 		if GameState.has_jump_reset:

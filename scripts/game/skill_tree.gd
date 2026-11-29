@@ -1,6 +1,6 @@
 ## SkillTree: every upgrade you can buy at a camp, as branches of levelled lines.
 ##
-##   Visibility  - Lantern:  3 levels, each lights a little more.
+##   Visibility  - Lightly Better: 3 levels, each lights a little more.
 ##   Mine        - Pick:     the next pick mines the next ore level.
 ##               - Mining:   +25% base ore per level. But each ore level
 ##                           cuts base ore (GameState.ORE_LEVEL_REDUCTION),
@@ -18,16 +18,16 @@ extends RefCounted
 
 const BRANCHES := [
 	{"name": "Visibility", "lines": [
-		{"id": "lantern", "name": "Lantern", "levels": [
-			{"desc": "A little more light.", "cost": {"copper_ore": 4}},
-			{"desc": "A little more again.", "cost": {"copper_ore": 8}},
-			{"desc": "See most of the shaft width.", "cost": {"copper_ore": 12}},
+		{"id": "lantern", "name": "Lightly Better", "levels": [
+			{"desc": "Your light reaches a bit further.", "cost": {"copper_ore": 4}},
+			{"desc": "Your light reaches a bit further.", "cost": {"copper_ore": 8}},
+			{"desc": "Your light reaches a bit further.", "cost": {"copper_ore": 12}},
 		]},
 	]},
 	{"name": "Mine", "lines": [
 		{"id": "pick", "name": "Pick", "levels": [
 			{"desc": "Bronze Pick: mines tin, breaks tier II gates.", "cost": {"copper_ore": 12}},
-			{"desc": "Iron Pick: mines iron.", "cost": {"tin_ore": 10}},
+			{"desc": "Iron Pick: mines iron, breaks tier III gates.", "cost": {"tin_ore": 10}},
 		]},
 		{"id": "mining", "name": "Mining", "levels": [
 			{"desc": "Base ore 125%.", "cost": {"copper_ore": 6}},
@@ -45,7 +45,7 @@ const BRANCHES := [
 	]},
 ]
 
-const LINE_NAMES := {"lantern": "Lantern", "pick": "Pick", "mining": "Mining", "chute": "Parachute"}
+const LINE_NAMES := {"lantern": "Lightly Better", "pick": "Pick", "mining": "Mining", "chute": "Parachute"}
 
 
 static func item(id: String) -> ItemData:

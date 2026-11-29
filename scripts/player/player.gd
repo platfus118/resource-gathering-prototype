@@ -155,15 +155,18 @@ extends CharacterBody2D
 @export var starting_hand_item: ItemData
 
 @export_group("Parachute")
-## Hold jump in the air (a NEW press, not the one you jumped with) to open
-## it; let go to close it and dive. It drains while open.
+## Jump held while falling (or a new press in the air) opens it; let go
+## to close it and dive. It drains while open.
 ## Fastest you fall with the canopy open.
 @export var glide_fall_speed: float = 75.0
 ## How hard opening the canopy brakes a fast fall (px/s per second).
-## A late open still saves you, but you need a little room.
-@export var chute_brake: float = 3200.0
-## Horizontal max speed multiplier while gliding (traversal).
-@export var glide_speed_multiplier: float = 1.3
+## High on purpose: from full fall speed (900) it catches you in ~0.15s.
+@export var chute_brake: float = 6000.0
+## Horizontal max speed multiplier while gliding. Below 1 = you drift
+## slower sideways under the canopy, so it's a "come down safely" tool.
+@export var glide_speed_multiplier: float = 0.7
+## Landing with the canopy open never plops you, however far you fell.
+@export var chute_prevents_plop: bool = true
 ## Fraction of a full canopy refilled by each vein that yields ore.
 @export_range(0.0, 1.0) var chute_refill_per_vein: float = 0.18
 
@@ -236,6 +239,9 @@ var _spawn_point := Vector2.ZERO
 var chute: float = 0.0             # seconds of glide left
 var _chute_armed := false          # jump re-pressed in the air and still held
 var _chute_open := false
+## Read by the UI (ChuteGauge).
+var chute_open: bool:
+	get: return _chute_open
 var _chute_empty_warned := false
 var _fall_peak_y := 0.0            # highest point since you last stood/braked
 var _plopped := false
@@ -245,8 +251,6 @@ var _dash_ready := true
 var _dash_timer := 0.0
 var _dash_dir := 1.0
 var _canopy: Polygon2D
-var _chute_meter: Node2D
-var _chute_fill: Polygon2D
 
 # Tool rotation keyframes, in degrees. 0 = handle pointing straight down,
 # angles go clockwise, so 270 = pointing forward, 180 = straight up.
@@ -490,7 +494,7 @@ func _on_landed(impact_speed: float) -> void:
 	# Touching the floor closes the set: combo resets, veins recharge.
 	Combo.close_set()
 	var drop := global_position.y - _fall_peak_y
-	if drop >= hard_fall_height:
+	if drop >= hard_fall_height and not (chute_prevents_plop and _chute_open):
 		_plop(drop)
 		return
 	# Squash more on harder landings.
@@ -506,6 +510,10 @@ func _on_landed(impact_speed: float) -> void:
 func _update_chute(delta: float, on_floor: bool) -> void:
 	if not Input.is_action_pressed("jump"):
 		_chute_armed = false
+	elif not on_floor and velocity.y > 0.0:
+		# Holding jump while FALLING opens it too (not only a fresh press),
+		# so holding through the top of a jump catches you straight away.
+		_chute_armed = true
 	var want := _chute_armed and GameState.has_parachute and not on_floor and velocity.y > -40.0
 	if want and chute <= 0.0:
 		if not _chute_empty_warned:
@@ -602,25 +610,10 @@ func _build_chute_visuals() -> void:
 		_canopy.add_child(line)
 	add_child(_canopy)
 
-	_chute_meter = Node2D.new()
-	_chute_meter.position = Vector2(0, -68)
-	var bg := Polygon2D.new()
-	bg.polygon = PackedVector2Array([Vector2(-17, -3), Vector2(17, -3), Vector2(17, 3), Vector2(-17, 3)])
-	bg.color = Color(0.1, 0.07, 0.05)
-	_chute_meter.add_child(bg)
-	_chute_fill = Polygon2D.new()
-	_chute_fill.polygon = PackedVector2Array([Vector2(0, -2), Vector2(32, -2), Vector2(32, 2), Vector2(0, 2)])
-	_chute_fill.position = Vector2(-16, 0)
-	_chute_fill.color = Color(0.95, 0.6, 0.35)
-	_chute_meter.add_child(_chute_fill)
-	add_child(_chute_meter)
-
 
 func _update_chute_visuals() -> void:
+	# (the charge left is shown by the ChuteGauge in the top-left UI)
 	_canopy.visible = _chute_open
-	var full := chute >= GameState.chute_capacity - 0.01
-	_chute_meter.visible = GameState.has_parachute and (not full or _chute_open) and not charge_bar.visible
-	_chute_fill.scale.x = clampf(chute / GameState.chute_capacity, 0.0, 1.0)
 
 
 # ======================================================================

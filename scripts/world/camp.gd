@@ -16,7 +16,8 @@ extends Area2D
 var _player: Player = null
 var _prompt: Label
 var _menu: CanvasLayer
-var _list: VBoxContainer
+var _panel: PanelContainer
+var _tree: Control
 var _title: Label
 
 
@@ -110,28 +111,47 @@ func _process(_delta: float) -> void:
 
 
 # ---------------------------------------------------------------- skill tree
-# One column per branch (Visibility / Mine / Gear). A branch with several
-# lines (Mine: Pick + Mining) gets a sub-column per line. Each line shows
-# all its levels top to bottom: owned, the next one (buy it), then locked.
+# Drawn as a tree that starts from the middle (the camp) and branches out
+# to both sides: branch hubs next to the centre, skill nodes on the outside.
+# One node per skill line: click it again and again to level it up (1/3...).
+const TREE_SIZE := Vector2(900, 400)
+const NODE_SIZE := Vector2(190, 100)
+const HUB_SIZE := Vector2(120, 34)
+## Centre of every piece in the tree area. Hubs are "hub:<branch name>".
+const LAYOUT := {
+	"root": Vector2(450, 200),
+	"hub:Visibility": Vector2(300, 110), "lantern": Vector2(105, 110),
+	"hub:Gear": Vector2(300, 290), "chute": Vector2(105, 290),
+	"hub:Mine": Vector2(600, 200), "pick": Vector2(795, 110), "mining": Vector2(795, 290),
+}
+const GOLD := Color(1, 0.85, 0.55)
+const GREEN := Color(0.5, 0.95, 0.55)
+
+static var _gem_cache := {}
+
+
 func _build_menu() -> void:
 	_menu = CanvasLayer.new()
 	_menu.layer = 30
 	_menu.visible = false
 	add_child(_menu)
-	var panel := PanelContainer.new()
-	panel.position = Vector2(24, 150)
-	_menu.add_child(panel)
+	_panel = PanelContainer.new()
+	_menu.add_child(_panel)
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 8)
-	panel.add_child(box)
+	box.add_theme_constant_override("separation", 6)
+	_panel.add_child(box)
 	_title = Label.new()
 	_title.add_theme_font_size_override("font_size", 20)
+	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(_title)
-	_list = VBoxContainer.new()
-	box.add_child(_list)
+	_tree = Control.new()
+	_tree.custom_minimum_size = TREE_SIZE
+	_tree.draw.connect(_draw_links)
+	box.add_child(_tree)
 	var hint := Label.new()
-	hint.text = "Click a skill to buy it.  [Up] closes."
+	hint.text = "Click a skill to level it up (click again for the next level).  [Up] closes."
 	hint.add_theme_font_size_override("font_size", 13)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.modulate = Color(1, 1, 1, 0.7)
 	box.add_child(hint)
 
@@ -140,84 +160,154 @@ func _refresh_menu() -> void:
 	if _menu == null or not _menu.visible or _player == null:
 		return
 	_title.text = "%s - skill tree" % camp_name
-	for c in _list.get_children():
+	for c in _tree.get_children():
 		c.queue_free()
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 18)
-	_list.add_child(row)
+	_add_box("root", "[center]%s[/center]" % camp_name, HUB_SIZE + Vector2(20, 6), GOLD)
 	for branch in SkillTree.BRANCHES:
-		var col := VBoxContainer.new()
-		col.add_theme_constant_override("separation", 6)
-		row.add_child(col)
 		var p := SkillTree.branch_progress(branch)
-		var head := Label.new()
-		head.text = "%s  %d/%d" % [branch.name, p.x, p.y]
-		head.add_theme_font_size_override("font_size", 18)
-		head.add_theme_color_override("font_color", Color(1, 0.85, 0.55))
-		col.add_child(head)
-		var lines_row := HBoxContainer.new()
-		lines_row.add_theme_constant_override("separation", 8)
-		col.add_child(lines_row)
+		_add_box("hub:" + branch.name, "[center]%s  %d/%d[/center]" % [branch.name, p.x, p.y], HUB_SIZE, Color(0.85, 0.8, 0.7))
 		for line in branch.lines:
-			lines_row.add_child(_line_column(line))
+			_tree.add_child(_skill_node(line))
+	_tree.queue_redraw()
+	# keep the panel centred on screen
+	_panel.reset_size()
+	_panel.position = ((_panel.get_viewport_rect().size - _panel.size) * 0.5).floor()
 
 
-func _line_column(line: Dictionary) -> VBoxContainer:
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 2)
+## The lines between pieces: centre -> branch hubs -> skills.
+## Bright once you own something down that path.
+func _draw_links() -> void:
+	var dim := Color(1, 1, 1, 0.25)
+	for branch in SkillTree.BRANCHES:
+		var hub: Vector2 = LAYOUT["hub:" + branch.name]
+		var owned := SkillTree.branch_progress(branch).x > 0
+		_tree.draw_line(LAYOUT["root"], hub, GOLD if owned else dim, 3.0)
+		for line in branch.lines:
+			var lit := SkillTree.level(line.id) > 0
+			_tree.draw_line(hub, LAYOUT[line.id], GOLD if lit else dim, 3.0)
+
+
+func _add_box(id: String, bbcode: String, box_size: Vector2, border: Color) -> void:
+	var panel := Panel.new()
+	panel.size = box_size
+	panel.position = LAYOUT[id] - box_size * 0.5
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_theme_stylebox_override("panel", _box_style(Color(0.12, 0.1, 0.1, 0.95), border))
+	var rt := RichTextLabel.new()
+	rt.bbcode_enabled = true
+	rt.text = bbcode
+	rt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rt.scroll_active = false
+	rt.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	rt.offset_top = 7
+	panel.add_child(rt)
+	_tree.add_child(panel)
+
+
+func _skill_node(line: Dictionary) -> Button:
 	var owned := SkillTree.level(line.id)
-	var name_label := Label.new()
-	name_label.text = "%s  %d/%d" % [line.name, owned, line.levels.size()]
-	name_label.add_theme_font_size_override("font_size", 14)
-	col.add_child(name_label)
-	for i in line.levels.size():
-		var lvl: Dictionary = line.levels[i]
-		if i > 0:
-			var link := Label.new()
-			link.text = "|"
-			link.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			link.modulate = Color(1, 1, 1, 0.8 if i <= owned else 0.3)
-			col.add_child(link)
-		var b := Button.new()
-		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(190, 0)
-		b.add_theme_font_size_override("font_size", 13)
-		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		var text := "%s %d
-%s" % [line.name, i + 1, lvl.desc]
-		if i < owned:
-			b.text = text + "
-OWNED"
-			b.disabled = true
-			b.modulate = Color(0.6, 1.0, 0.65)
-		else:
-			b.text = text + "
-" + _cost_text(lvl)
-			var missing := SkillTree.missing_needs(lvl)
-			if i == owned and missing == "":
-				b.disabled = not SkillTree.can_afford(lvl, _player.inventory)
-				b.pressed.connect(_buy.bind(line))
-			else:
-				b.disabled = true
-				b.modulate = Color(1, 1, 1, 0.45)
-				if missing != "":
-					b.text += "
-needs " + missing
-		col.add_child(b)
-	return col
+	var total: int = line.levels.size()
+	var lvl := SkillTree.next_level(line)
+	var maxed := lvl.is_empty()
+	var missing := "" if maxed else SkillTree.missing_needs(lvl)
+	var affordable := not maxed and missing == "" and SkillTree.can_afford(lvl, _player.inventory)
 
+	var b := Button.new()
+	b.focus_mode = Control.FOCUS_NONE
+	b.size = NODE_SIZE
+	b.position = LAYOUT[line.id] - NODE_SIZE * 0.5
+	b.disabled = not affordable
+	var border := Color(0.45, 0.42, 0.4)
+	if maxed:
+		border = GREEN
+	elif affordable:
+		border = GOLD
+	var bg := Color(0.14, 0.12, 0.12, 0.97)
+	b.add_theme_stylebox_override("normal", _box_style(bg, border))
+	b.add_theme_stylebox_override("disabled", _box_style(bg, border))
+	b.add_theme_stylebox_override("hover", _box_style(bg.lightened(0.12), border))
+	b.add_theme_stylebox_override("pressed", _box_style(bg.lightened(0.2), border))
+	if affordable:
+		b.pressed.connect(_buy.bind(line))
 
-func _cost_text(lvl: Dictionary) -> String:
-	var parts := []
+	var rt := RichTextLabel.new()
+	rt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rt.scroll_active = false
+	rt.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	rt.offset_left = 8
+	rt.offset_top = 6
+	rt.offset_right = -8
+	rt.offset_bottom = -4
+	rt.add_theme_font_size_override("normal_font_size", 13)
+	if not affordable and not maxed:
+		rt.modulate = Color(1, 1, 1, 0.7)   # can't buy yet: a little faded
+	b.add_child(rt)
+	# Title + how many levels you own
+	rt.push_font_size(16)
+	rt.push_color(GOLD)
+	rt.add_text(line.name)
+	rt.pop()
+	rt.pop()
+	rt.push_color(GREEN if owned > 0 else Color(0.7, 0.7, 0.7))
+	rt.add_text("  %d/%d\n" % [owned, total])
+	rt.pop()
+	if maxed:
+		rt.push_color(GREEN)
+		rt.add_text("MAXED\n")
+		rt.pop()
+		rt.push_color(Color(0.75, 0.75, 0.75))
+		rt.add_text(line.levels[total - 1].desc)
+		rt.pop()
+		return b
+	rt.push_color(Color(0.85, 0.85, 0.85))
+	rt.add_text(lvl.desc + "\n")
+	rt.pop()
+	# Cost: an ore gem in the ore's colour, then amount + name in that colour.
 	for id in lvl.cost:
 		var it := SkillTree.item(id)
-		parts.append("%d %s (have %d)" % [lvl.cost[id], it.display_name, _player.inventory.count(it)])
-	return ", ".join(parts)
+		var have := _player.inventory.count(it)
+		rt.add_image(_gem(it.color), 12, 12)
+		rt.push_color(it.color.lightened(0.15))
+		rt.add_text(" %d %s" % [lvl.cost[id], it.display_name.trim_suffix(" Ore")])
+		rt.pop()
+		rt.push_color(Color(0.6, 0.6, 0.6) if have >= lvl.cost[id] else Color(1, 0.45, 0.4))
+		rt.add_text(" (have %d)  " % have)
+		rt.pop()
+	if missing != "":
+		rt.push_color(Color(1, 0.55, 0.45))
+		rt.add_text("\nneeds " + missing)
+		rt.pop()
+	return b
+
+
+func _box_style(bg: Color, border: Color) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = border
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(6)
+	return sb
+
+
+## A little ore gem icon in the ore's colour (made once, then cached).
+static func _gem(c: Color) -> Texture2D:
+	if _gem_cache.has(c):
+		return _gem_cache[c]
+	var img := Image.create(12, 12, false, Image.FORMAT_RGBA8)
+	for y in 12:
+		for x in 12:
+			var d := absf(x - 5.5) + absf(y - 5.5)
+			if d <= 5.0:
+				var shade := c.lightened(0.35) if x + y < 10 else c
+				img.set_pixel(x, y, c.darkened(0.45) if d > 4.0 else shade)
+	var tex := ImageTexture.create_from_image(img)
+	_gem_cache[c] = tex
+	return tex
 
 
 func _buy(line: Dictionary) -> void:
 	if SkillTree.buy(line, _player.inventory):
-		FX.popup_text(_player.global_position + Vector2(0, -90), "%s %d!" % [line.name, SkillTree.level(line.id)], Color(0.7, 1, 0.7), 22)
+		FX.popup_text(_player.global_position + Vector2(0, -90), "%s %d/%d!" % [line.name, SkillTree.level(line.id), line.levels.size()], Color(0.7, 1, 0.7), 22)
 		FX.shake(0.15)
 		_player.refill_chute()
 	else:

@@ -1,0 +1,708 @@
+## Player: movement, the charged chop attack, and picking things up.
+##
+## HOW TO TUNE: select the Player node in main.tscn (or open player.tscn)
+## and look at the Inspector. Every @export var below shows up there,
+## grouped into sections. Change values WHILE THE GAME RUNS and they apply
+## live (turn on "Debug > Synchronize Script Changes" if needed... values
+## edited in the Remote scene tree apply instantly).
+##
+## STRUCTURE (the order things happen every physics frame):
+##   1. read input
+##   2. timers (coyote, jump buffer)
+##   3. horizontal movement (accel / decel)
+##   4. gravity + jumping
+##   5. move_and_slide()  <- Godot does the collision for us
+##   6. attack state machine
+##   7. visuals (squash/stretch, facing, tool swing)
+## Visuals are LAST and never affect gameplay. That way you can replace the
+## placeholder shapes with sprites/animations without breaking the feel.
+class_name Player
+extends CharacterBody2D
+
+# ======================================================================
+#  MOVEMENT TUNABLES
+#  Units: pixels and seconds. "accel 2000" = gains 2000 px/s of speed per
+#  second, so reaching max_speed 260 takes 260/2000 = 0.13s.
+# ======================================================================
+@export_group("Run")
+@export var max_speed: float = 260.0
+## How fast you reach max speed on the ground.
+@export var ground_accel: float = 2000.0
+## How fast you stop when you let go. Higher = less "ice skating".
+@export var ground_decel: float = 2600.0
+## Used when pressing the OPPOSITE direction. Higher = snappier turnaround.
+@export var ground_turn_accel: float = 4200.0
+
+@export_group("Air control")
+## Air accel lower than ground = you commit to a jump but can still steer.
+@export var air_accel: float = 1300.0
+## Low air decel = you keep momentum when you let go mid-jump.
+@export var air_decel: float = 500.0
+@export var air_turn_accel: float = 2200.0
+
+@export_group("Jump & gravity")
+## Upward speed at jump start (negative = up in Godot).
+@export var jump_velocity: float = -560.0
+@export var gravity: float = 1700.0
+## Falling faster than rising makes jumps feel less floaty.
+@export var fall_gravity_multiplier: float = 1.7
+## Near the top of the jump (while holding jump) gravity is reduced = a tiny
+## "hang time", easier to aim landings and mid-air attacks.
+@export var apex_gravity_multiplier: float = 0.55
+## |vertical speed| below this counts as "at the apex".
+@export var apex_threshold: float = 70.0
+@export var max_fall_speed: float = 900.0
+## Releasing jump early multiplies upward speed by this = short hops.
+@export_range(0.0, 1.0) var jump_cut_multiplier: float = 0.45
+## Grace time after walking off a ledge where you can still jump.
+@export var coyote_time: float = 0.1
+## If you press jump slightly BEFORE landing, the jump still happens.
+@export var jump_buffer_time: float = 0.12
+
+# ======================================================================
+#  ATTACK TUNABLES
+#  Timeline of one swing:
+#   [hold: CHARGING] -> release -> [WINDUP delay] -> HIT! -> [RECOVERY]
+#  While charging, the bar over your head fills. Once full there's a short
+#  "perfect" window (bar flashes gold). Hold longer and power drains away.
+# ======================================================================
+@export_group("Attack: charge")
+## Seconds of holding to fill the bar.
+@export var charge_time: float = 0.75
+## Seconds the bar stays full = the "perfect release" window.
+@export var perfect_window: float = 0.22
+## Seconds over which the power drains after the perfect window.
+@export var overcharge_decay_time: float = 0.8
+## The lowest power can drain to (0..1).
+@export_range(0.0, 1.0) var overcharge_min_power: float = 0.25
+## Releases faster than this count as a quick tap (no charge).
+@export var tap_threshold: float = 0.1
+## A full charge multiplies damage by this.
+@export var max_charge_damage_multiplier: float = 2.6
+## Releasing in the perfect window always crits.
+@export var perfect_release_always_crits: bool = true
+## Movement speed multiplier while holding a charge.
+@export_range(0.0, 1.0) var charge_move_multiplier: float = 0.45
+
+@export_group("Attack: timing")
+## The "weighty" pause between releasing and the hit landing.
+@export var windup_time: float = 0.16
+## Extra windup for a fully charged swing (bigger swing, bigger pause).
+@export var windup_extra_at_full_charge: float = 0.06
+## Time after the hit before you can act again.
+@export var recovery_time: float = 0.22
+## Movement multiplier during windup and recovery.
+@export_range(0.0, 1.0) var swing_move_multiplier: float = 0.3
+## While attacking in the air, falling gravity is multiplied by this
+## (a little hang so air attacks feel controllable).
+@export var air_attack_gravity_multiplier: float = 0.45
+
+@export_group("Attack: damage")
+## Damage with nothing in the hand slot.
+@export var bare_hand_damage: float = 1.0
+@export var bare_hand_reach: float = 32.0
+@export_range(0.0, 1.0) var crit_chance: float = 0.12
+@export var crit_multiplier: float = 1.8
+## Random spread on damage, Maple Story style (0.1 = +-10%).
+@export_range(0.0, 0.5) var damage_variance: float = 0.12
+
+@export_group("Air bounce")
+## Hitting something while airborne bounces you up (Maple-style pogo).
+@export var bounce_enabled: bool = true
+## Upward speed after a quick (uncharged) air hit.
+@export var bounce_velocity: float = 480.0
+## Extra upward speed for a fully charged air hit = bounce higher.
+@export var bounce_charge_bonus: float = 360.0
+## After a bounce (until you land), ALL gravity is multiplied by this.
+## Lower = floatier bounces, more air time to line up the next hit.
+@export var bounce_gravity_multiplier: float = 0.6
+## While bouncing, falling uses this instead of fall_gravity_multiplier
+## (so you don't plummet after the apex of a bounce).
+@export var bounce_fall_gravity_multiplier: float = 1.25
+## While CHARGING in the air you sink no faster than this (px/s).
+## This is the "hover while charging" that makes mid-air charges possible.
+@export var air_charge_max_fall_speed: float = 200.0
+## Charging fills this much faster while airborne, so you can chain
+## charged bounces up a column (1 = same speed as on the ground).
+@export var air_charge_speed_multiplier: float = 1.6
+## After a bounce, recovery is shortened by this multiplier so you can
+## start charging the next hit sooner and chain up a column of ores.
+@export_range(0.0, 1.0) var bounce_recovery_multiplier: float = 0.35
+
+@export_group("Juice")
+@export var hit_shake: float = 0.22
+@export var crit_shake: float = 0.45
+@export var hit_hitstop: float = 0.045
+@export var crit_hitstop: float = 0.09
+## Squash/stretch amount on jump and land.
+@export var jump_stretch: Vector2 = Vector2(0.72, 1.3)
+@export var land_squash: Vector2 = Vector2(1.35, 0.7)
+## How fast the body springs back to normal shape.
+@export var squash_return_speed: float = 14.0
+## Lean into running, degrees.
+@export var run_lean_degrees: float = 6.0
+
+@export_group("Pickup")
+## Holding the pickup key keeps vacuuming items, one every X seconds.
+@export var pickup_repeat_interval: float = 0.12
+@export var starting_hand_item: ItemData
+
+@export_group("Misc")
+## Falling below this Y respawns you.
+@export var kill_y: float = 1500.0
+
+# ======================================================================
+#  NODE REFERENCES
+#  "%Name" finds a node marked as "Unique Name" in the scene (right click a
+#  node > Access as Unique Name). This survives re-parenting nodes.
+# ======================================================================
+@onready var visual: Node2D = %Visual
+@onready var flip: Node2D = %Flip
+@onready var tool_pivot: Node2D = %ToolPivot
+@onready var tool_head: Polygon2D = %ToolHead
+@onready var tool_handle: Polygon2D = %ToolHandle
+@onready var charge_bar: Node2D = %ChargeBar
+@onready var attack_area: Area2D = %AttackArea
+@onready var attack_shape: CollisionShape2D = %AttackShape
+@onready var pickup_area: Area2D = %PickupArea
+@onready var inventory: Inventory = %Inventory
+
+enum AttackState { NONE, CHARGING, WINDUP, RECOVERY }
+
+var facing: float = 1.0
+var attack_state: AttackState = AttackState.NONE
+
+var _coyote_timer := 0.0
+var _jump_buffer_timer := 0.0
+var _was_on_floor := false
+var _jump_held := false
+## True only while rising from a REAL jump. Letting go of jump cuts the
+## jump short, but must NOT cut a bounce (you didn't press jump for that).
+var _jump_rising := false
+
+var _charge_timer := 0.0
+var _attack_timer := 0.0
+var _release_power := 0.0      # power (0..1) locked in when you release
+var _release_perfect := false
+
+var _boomerang: Node2D = null   # the thrown tool, while it's flying
+var _bounced_this_swing := false
+## True from a bounce until you touch the ground: floatier gravity.
+var _bouncing := false
+var _tool_angle := 0.0         # current tool rotation (degrees)
+var _pickup_cooldown := 0.0
+var _incoming := {}            # ItemData -> amount currently flying to us
+var _spawn_point := Vector2.ZERO
+
+# Tool rotation keyframes, in degrees. 0 = handle pointing straight down,
+# angles go clockwise, so 270 = pointing forward, 180 = straight up.
+# Charging goes REST -> forward -> up (bigger number to smaller), windup pulls
+# further back behind the head, then the hit snaps it to SWING_END in front.
+const TOOL_REST := 325.0
+const TOOL_RAISED := 170.0
+const TOOL_WINDUP := 135.0
+const TOOL_SWING_END := 300.0
+
+
+func _ready() -> void:
+	add_to_group("player")
+	_spawn_point = global_position
+	inventory.hand_changed.connect(_on_hand_changed)
+	pickup_area.body_entered.connect(_on_pickup_area_body_entered)
+	pickup_area.body_exited.connect(_on_pickup_area_body_exited)
+	if starting_hand_item and not GameState.starting_items_given:
+		inventory.set_hand(starting_hand_item)
+	else:
+		_on_hand_changed(inventory.hand)
+	GameState.starting_items_given = true
+	_move_to_spawn_point()
+	_tool_angle = TOOL_REST
+
+
+## After a scene change, appear at the Marker2D GameState asked for.
+func _move_to_spawn_point() -> void:
+	if GameState.next_spawn == "":
+		return
+	for marker in get_tree().get_nodes_in_group("spawn_points"):
+		if marker.name == GameState.next_spawn:
+			global_position = marker.global_position
+			_spawn_point = global_position
+			# snap the camera there instead of smoothing across the level
+			var cam := get_node_or_null("Camera2D") as Camera2D
+			if cam:
+				cam.reset_smoothing.call_deferred()
+	GameState.next_spawn = ""
+
+
+func _physics_process(delta: float) -> void:
+	var input_x := Input.get_axis("move_left", "move_right")
+	var on_floor := is_on_floor()
+
+	# ---------------------------------------------------- 2. timers
+	# Coyote: refill while grounded, count down in the air.
+	if on_floor:
+		_coyote_timer = coyote_time
+	else:
+		_coyote_timer -= delta
+	# Jump buffer: remember a jump press for a short time.
+	if Input.is_action_just_pressed("jump"):
+		_jump_buffer_timer = jump_buffer_time
+	else:
+		_jump_buffer_timer -= delta
+	_jump_held = Input.is_action_pressed("jump")
+
+	# ---------------------------------------------------- 3. horizontal
+	var speed_mult := 1.0
+	match attack_state:
+		AttackState.CHARGING:
+			speed_mult = charge_move_multiplier
+		AttackState.WINDUP, AttackState.RECOVERY:
+			speed_mult = swing_move_multiplier
+	var target_speed := input_x * max_speed * speed_mult
+
+	# Pick which acceleration applies right now.
+	var accel: float
+	var turning := input_x != 0.0 and velocity.x != 0.0 and signf(input_x) != signf(velocity.x)
+	if on_floor:
+		accel = ground_decel if input_x == 0.0 else (ground_turn_accel if turning else ground_accel)
+	else:
+		accel = air_decel if input_x == 0.0 else (air_turn_accel if turning else air_accel)
+	# move_toward = "go from A toward B by at most this step". Frame-rate safe.
+	velocity.x = move_toward(velocity.x, target_speed, accel * delta)
+
+	# ---------------------------------------------------- 4. gravity & jump
+	if not on_floor:
+		var g := gravity
+		if velocity.y > 0.0:
+			g *= bounce_fall_gravity_multiplier if _bouncing else fall_gravity_multiplier
+		elif absf(velocity.y) < apex_threshold and _jump_held:
+			g *= apex_gravity_multiplier
+		if _bouncing:
+			g *= bounce_gravity_multiplier
+		if attack_state != AttackState.NONE and velocity.y > 0.0:
+			g *= air_attack_gravity_multiplier
+		var fall_cap := max_fall_speed
+		if attack_state == AttackState.CHARGING:
+			fall_cap = air_charge_max_fall_speed
+		velocity.y = velocity.y + g * delta
+		if velocity.y > fall_cap:
+			if attack_state == AttackState.CHARGING:
+				# brake toward the hover speed instead of snapping (no jolt
+				# when you start charging while already falling fast)
+				velocity.y = maxf(fall_cap, velocity.y - 5000.0 * delta)
+			else:
+				velocity.y = fall_cap
+
+	if _jump_buffer_timer > 0.0 and _coyote_timer > 0.0:
+		_do_jump()
+
+	# Variable jump height: let go early = shorter jump.
+	if velocity.y >= 0.0:
+		_jump_rising = false
+	if Input.is_action_just_released("jump") and _jump_rising:
+		velocity.y *= jump_cut_multiplier
+		_jump_rising = false
+
+	# ---------------------------------------------------- 5. move!
+	var fall_speed_before := velocity.y
+	move_and_slide()
+	on_floor = is_on_floor()
+	if on_floor and not _was_on_floor:
+		_on_landed(fall_speed_before)
+	_was_on_floor = on_floor
+
+	# Facing follows input, but is locked during a swing (commitment!).
+	if input_x != 0.0 and attack_state in [AttackState.NONE, AttackState.CHARGING]:
+		facing = signf(input_x)
+
+	# ---------------------------------------------------- 6. attack & pickup
+	_update_attack(delta)
+	_update_pickup(delta)
+
+	# ---------------------------------------------------- 7. visuals
+	_update_visuals(delta)
+
+	if global_position.y > kill_y:
+		global_position = _spawn_point
+		velocity = Vector2.ZERO
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("reset_level"):
+		get_tree().reload_current_scene()
+
+
+# ======================================================================
+#  JUMP / LAND
+# ======================================================================
+func _do_jump() -> void:
+	velocity.y = jump_velocity
+	_jump_rising = true
+	_jump_buffer_timer = 0.0
+	_coyote_timer = 0.0   # can't double-jump off coyote time
+	visual.scale = jump_stretch
+
+
+func _on_landed(impact_speed: float) -> void:
+	_bouncing = false
+	# Squash more on harder landings.
+	var t := clampf(impact_speed / max_fall_speed, 0.0, 1.0)
+	visual.scale = Vector2.ONE.lerp(land_squash, 0.35 + 0.65 * t)
+	if t > 0.8:
+		FX.shake(0.12)
+
+
+# ======================================================================
+#  ATTACK STATE MACHINE
+#  WHY a state machine? An attack has phases that must happen in order,
+#  and each phase allows different things (you can't start a new swing
+#  during recovery). One variable `attack_state` makes the rules explicit
+#  and easy to debug: print(attack_state) tells you exactly where you are.
+# ======================================================================
+func _update_attack(delta: float) -> void:
+	match attack_state:
+		AttackState.NONE:
+			# Can't attack while your boomerang is still out.
+			if Input.is_action_just_pressed("attack") and not is_instance_valid(_boomerang):
+				attack_state = AttackState.CHARGING
+				_charge_timer = 0.0
+
+		AttackState.CHARGING:
+			_charge_timer += delta * (1.0 if is_on_floor() else air_charge_speed_multiplier)
+			if not Input.is_action_pressed("attack"):
+				# Released: lock in the power, start the windup pause.
+				if _charge_timer < tap_threshold:
+					_release_power = 0.0
+					_release_perfect = false
+				else:
+					_release_power = get_charge_power()
+					_release_perfect = is_in_perfect_window()
+				attack_state = AttackState.WINDUP
+				_attack_timer = windup_time + windup_extra_at_full_charge * _release_power
+				if inventory.hand:
+					_attack_timer += inventory.hand.windup_bonus
+
+		AttackState.WINDUP:
+			_attack_timer -= delta
+			if _attack_timer <= 0.0:
+				if inventory.hand and inventory.hand.is_throwable:
+					_throw()
+				else:
+					_perform_hit()
+				attack_state = AttackState.RECOVERY
+				_attack_timer = recovery_time
+				if inventory.hand:
+					_attack_timer += inventory.hand.recovery_bonus
+				if _bounced_this_swing:
+					_attack_timer *= bounce_recovery_multiplier
+
+		AttackState.RECOVERY:
+			_attack_timer -= delta
+			if _attack_timer <= 0.0:
+				attack_state = AttackState.NONE
+
+
+## Charge power right now, 0..1. Rises, holds at 1 (perfect window), drains.
+func get_charge_power() -> float:
+	if _charge_timer < tap_threshold:
+		return 0.0
+	if _charge_timer <= charge_time:
+		# ease-in so the last bit of the bar takes commitment
+		return ease(_charge_timer / charge_time, 1.4)
+	var over := _charge_timer - charge_time - perfect_window
+	if over <= 0.0:
+		return 1.0
+	var t := clampf(over / overcharge_decay_time, 0.0, 1.0)
+	return lerpf(1.0, overcharge_min_power, t)
+
+
+func is_in_perfect_window() -> bool:
+	return _charge_timer >= charge_time and _charge_timer <= charge_time + perfect_window
+
+
+func is_overcharged() -> bool:
+	return _charge_timer > charge_time + perfect_window
+
+
+func _perform_hit() -> void:
+	var tool := inventory.hand
+	var base: float = tool.tool_damage if tool else bare_hand_damage
+	var max_targets: int = tool.max_targets if tool else 1
+	var stagger: float = tool.hit_stagger if tool else 0.0
+	var falloff: float = tool.multi_hit_falloff if tool else 1.0
+
+	# Snap the tool forward = the "smear frame" of the swing.
+	_tool_angle = TOOL_SWING_END
+
+	# 1) Find everything in the hitbox, closest first.
+	var targets := _find_targets()
+	targets = targets.slice(0, max_targets)
+
+	# Air hit = bounce! Stronger (more charged) hits bounce higher.
+	_bounced_this_swing = false
+	if bounce_enabled and not targets.is_empty() and not is_on_floor():
+		_bounced_this_swing = true
+		_bouncing = true
+		velocity.y = -(bounce_velocity + bounce_charge_bonus * _release_power)
+		_jump_rising = false
+		visual.scale = jump_stretch
+
+	# 2) Hit them one after another: the closest NOW, the next one
+	#    `stagger` seconds later, and so on. That delay is what makes a
+	#    multi-hit feel like a wave rolling through the trees instead of
+	#    one flat "everything at once" hit.
+	for i in targets.size():
+		var hit := _roll_hit(base * pow(falloff, i))
+		if i == 0 or stagger <= 0.0:
+			_deliver_hit(targets[i], hit, i)
+		else:
+			get_tree().create_timer(stagger * i).timeout.connect(_deliver_hit.bind(targets[i], hit, i))
+
+
+## Asks the physics engine what overlaps the hitbox RIGHT NOW.
+## WHY not attack_area.get_overlapping_bodies()? Area2D doesn't report frozen
+## RigidBodies (our standing trees), and a direct query is exact to this
+## frame. The AttackArea node is still useful: it's where the shape lives,
+## so you can SEE the hitbox (Debug > Visible Collision Shapes).
+func _find_targets() -> Array:
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = attack_shape.shape
+	query.transform = attack_shape.global_transform
+	query.collision_mask = attack_area.collision_mask   # layer 4 "resources"
+	var found := []
+	for result in get_world_2d().direct_space_state.intersect_shape(query, 32):
+		var body: Object = result.collider
+		# a body with 2 shapes (trunk + canopy) shows up twice: keep it once
+		if body in found or not body.has_method("take_hit"):
+			continue
+		if body.has_method("is_hittable") and not body.is_hittable():
+			continue
+		found.append(body)
+	found.sort_custom(func(a, b):
+		return absf(a.global_position.x - global_position.x) < absf(b.global_position.x - global_position.x))
+	return found
+
+
+## Rolls damage + crit for ONE target. Each target gets its own roll, so a
+## multi-hit shows different numbers (and maybe a crit in the middle).
+func _roll_hit(base: float) -> HitInfo:
+	return roll_hit(base, _release_power, _release_perfect, facing)
+
+
+## Public version, also used by the thrown boomerang (which remembers the
+## power it was thrown with).
+func roll_hit(base: float, power: float, perfect: bool, direction: float) -> HitInfo:
+	var hit := HitInfo.new()
+	hit.source = self
+	hit.direction = direction
+	hit.charge = power
+	hit.tool_type = inventory.hand.tool_type if inventory.hand else &""
+	hit.is_perfect = perfect
+	hit.is_crit = randf() < crit_chance or (perfect and perfect_release_always_crits)
+	var dmg := base * lerpf(1.0, max_charge_damage_multiplier, power)
+	dmg *= randf_range(1.0 - damage_variance, 1.0 + damage_variance)
+	if hit.is_crit:
+		dmg *= crit_multiplier
+	hit.damage = maxf(1.0, roundf(dmg))
+	return hit
+
+
+func _deliver_hit(target: Object, hit: HitInfo, order: int) -> void:
+	if not is_instance_valid(target):
+		return
+	if target.has_method("is_hittable") and not target.is_hittable():
+		return
+	target.take_hit(hit)
+	# If that hit just felled it, the target plays its own (softer) freeze,
+	# so we skip ours to avoid stacking two hitstops.
+	var felled: bool = target.has_method("is_hittable") and not target.is_hittable()
+	# Later hits in a ripple shake a little less, so the first one reads
+	# as the "main" impact.
+	var fade := 1.0 / (1.0 + order * 0.5)
+	FX.shake((crit_shake if hit.is_crit else hit_shake * (1.0 + _release_power)) * fade)
+	if not felled:
+		FX.hitstop((crit_hitstop if hit.is_crit else hit_hitstop) * fade)
+
+
+# ======================================================================
+#  THROWING (boomerang)
+#  Same charge + windup as a swing, but at the hit moment we spawn a
+#  Boomerang node instead of checking the hitbox. The Boomerang does its own
+#  hitting while it flies, then calls catch_boomerang() when it's back.
+# ======================================================================
+func _throw() -> void:
+	_tool_angle = TOOL_SWING_END
+	var b := Boomerang.new()
+	b.item = inventory.hand
+	b.thrower = self
+	b.power = _release_power
+	b.perfect = _release_perfect
+	b.direction = facing
+	b.position = global_position + Vector2(facing * 22, -26)
+	get_parent().add_child(b)
+	_boomerang = b
+	inventory.hand_locked = true
+	_on_hand_changed(inventory.hand)   # hides the tool in the hand
+	FX.shake(0.06)
+
+
+func catch_boomerang() -> void:
+	_boomerang = null
+	inventory.hand_locked = false
+	_on_hand_changed(inventory.hand)
+	visual.scale = Vector2(1.15, 0.88)
+	_tool_angle = TOOL_REST - 40.0   # little "catch" flick, springs back
+
+
+# ======================================================================
+#  PICKUP
+#  Press/hold Z: the nearest item in range starts flying toward us.
+#  We "reserve" inventory space for items in flight (_incoming), so five
+#  logs can't all fly toward the last free slot.
+# ======================================================================
+func _update_pickup(delta: float) -> void:
+	_pickup_cooldown -= delta
+	if not Input.is_action_pressed("pickup") or _pickup_cooldown > 0.0:
+		return
+	var just := Input.is_action_just_pressed("pickup")
+	var best: WorldItem = null
+	var best_d := INF
+	for body in pickup_area.get_overlapping_bodies():
+		if body is WorldItem and not body.is_vacuuming():
+			var d := global_position.distance_squared_to(body.global_position)
+			if d < best_d:
+				best = body
+				best_d = d
+	if best == null:
+		return
+	var pending: int = _incoming.get(best.item, 0)
+	if inventory.space_for(best.item, pending + best.amount) < pending + best.amount:
+		if just:
+			FX.popup_text(global_position + Vector2(0, -70), "Inventory full", Color(1, 0.4, 0.4))
+		_pickup_cooldown = 0.4
+		return
+	_incoming[best.item] = pending + best.amount
+	best.vacuum_to(self)
+	_pickup_cooldown = pickup_repeat_interval
+
+
+## Called by a WorldItem when it reaches us.
+func collect(world_item: WorldItem) -> bool:
+	_incoming[world_item.item] = maxi(0, _incoming.get(world_item.item, 0) - world_item.amount)
+	# Picking up a tool with an empty hand: wield it straight away.
+	if world_item.item.is_tool and inventory.hand == null:
+		inventory.set_hand(world_item.item)
+		return true
+	var left := inventory.add(world_item.item, world_item.amount)
+	if left == 0:
+		visual.scale = Vector2(1.12, 0.9)   # tiny "gulp"
+		return true
+	world_item.amount = left
+	return false
+
+
+## Drops a whole inventory slot on the ground in front of us (right click).
+func drop_slot(index: int) -> void:
+	var s = inventory.take_slot(index)
+	if s == null:
+		return
+	var vel := Vector2(facing * randf_range(80, 140), -220)
+	WorldItem.spawn(s.item, s.amount, global_position + Vector2(facing * 14, -24), get_parent(), vel)
+
+
+## Drops the wielded tool on the ground.
+func drop_hand() -> void:
+	var item := inventory.take_hand()
+	if item == null:
+		return
+	var vel := Vector2(facing * randf_range(80, 140), -220)
+	WorldItem.spawn(item, 1, global_position + Vector2(facing * 14, -24), get_parent(), vel)
+
+
+func _on_pickup_area_body_entered(body: Node) -> void:
+	if body is WorldItem:
+		body.set_highlight(true)
+
+
+func _on_pickup_area_body_exited(body: Node) -> void:
+	if body is WorldItem:
+		body.set_highlight(false)
+
+
+# ======================================================================
+#  VISUALS (placeholder). Nothing here affects gameplay.
+# ======================================================================
+func _on_hand_changed(item: ItemData) -> void:
+	var has_tool := item != null
+	var in_air := is_instance_valid(_boomerang)
+	tool_head.visible = has_tool and not in_air
+	tool_handle.visible = has_tool and not in_air
+	if has_tool:
+		# Rebuild the placeholder tool from the item's numbers.
+		# The handle hangs down the pivot's +Y axis. The blade sits on the -X
+		# side, because that's the side that leads when the swing rotates
+		# clockwise (towards the front).
+		var L := item.handle_length
+		var hs := item.head_size
+		tool_handle.color = item.handle_color
+		tool_handle.polygon = PackedVector2Array([Vector2(-2, 0), Vector2(2, 0), Vector2(2, L), Vector2(-2, L)])
+		tool_head.color = item.color
+		if item.head_shape == ItemData.HeadShape.DOUBLE:
+			tool_head.polygon = Boomerang.double_head_polygon(L, hs)
+		elif item.head_shape == ItemData.HeadShape.PICK:
+			# a curved bar across the end of the handle, tips bending back
+			tool_head.polygon = PackedVector2Array([
+				Vector2(-hs.x, L - 7), Vector2(-hs.x * 0.5, L + 2), Vector2(0, L + 4),
+				Vector2(hs.x * 0.5, L + 2), Vector2(hs.x, L - 7), Vector2(hs.x * 0.5, L - 2),
+				Vector2(0, L - 2), Vector2(-hs.x * 0.5, L - 2)])
+		else:
+			tool_head.polygon = PackedVector2Array([
+				Vector2(-2, L - hs.y * 0.75), Vector2(-hs.x, L - hs.y), Vector2(-hs.x - 2, L - hs.y * 0.5),
+				Vector2(-hs.x, L), Vector2(-2, L - hs.y * 0.15)])
+	var reach := item.tool_reach if has_tool else bare_hand_reach
+	var height := item.tool_hit_height if has_tool else 48.0
+	# Resize the hit area to the tool's reach.
+	var rect := attack_shape.shape as RectangleShape2D
+	rect.size = Vector2(reach, height)
+
+
+func _update_visuals(delta: float) -> void:
+	# Spring scale back to 1. (1 - exp(-k*dt)) = smooth, frame-rate safe lerp.
+	visual.scale = visual.scale.lerp(Vector2.ONE, 1.0 - exp(-squash_return_speed * delta))
+	flip.scale.x = facing
+
+	# Lean into horizontal speed.
+	var lean := deg_to_rad(run_lean_degrees) * clampf(velocity.x / max_speed, -1.0, 1.0)
+	visual.rotation = lerp_angle(visual.rotation, lean, 1.0 - exp(-12.0 * delta))
+
+	# Hit area sits in front of us. (We move it instead of flipping with scale,
+	# because negative scale on physics shapes is unreliable.)
+	var reach := (attack_shape.shape as RectangleShape2D).size.x
+	attack_area.position.x = facing * (8.0 + reach * 0.5)
+
+	# Tool angle per phase.
+	var target := TOOL_REST
+	var speed := 12.0
+	match attack_state:
+		AttackState.CHARGING:
+			target = lerpf(TOOL_REST, TOOL_RAISED, clampf(_charge_timer / charge_time, 0.0, 1.0))
+			if is_in_perfect_window():
+				target += randf_range(-4, 4)   # trembling with power
+			speed = 18.0
+		AttackState.WINDUP:
+			target = TOOL_WINDUP              # anticipation: pull back further
+			speed = 20.0
+		AttackState.RECOVERY:
+			target = TOOL_REST
+			speed = 7.0
+	_tool_angle = lerpf(_tool_angle, target, 1.0 - exp(-speed * delta))
+	tool_pivot.rotation_degrees = _tool_angle
+
+	# Charge bar over the head.
+	if attack_state == AttackState.CHARGING and _charge_timer >= tap_threshold:
+		charge_bar.visible = true
+		charge_bar.value = get_charge_power()
+		charge_bar.perfect = is_in_perfect_window()
+		charge_bar.overcharged = is_overcharged()
+	else:
+		charge_bar.visible = false

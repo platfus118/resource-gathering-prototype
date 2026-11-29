@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"axe"
+display_name = "Bronze Axe"
+description = "Chops trees. Quick and reliable. Hits one tree."
+color = Color(0.72, 0.5, 0.3, 1)
+world_size = Vector2(14, 20)
+is_tool = true
+tool_type = &"axe"
+tool_damage = 6.0
+tool_reach = 50.0
+max_targets = 1
+handle_length = 30.0
+head_size = Vector2(12, 14)

@@ -1,0 +1,71 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/choppable_tree.gd" id="1"]
+[ext_resource type="Resource" path="res://items/log.tres" id="2"]
+[ext_resource type="Resource" path="res://items/acorn.tres" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/stump.tscn" id="4"]
+
+[sub_resource type="RectangleShape2D" id="trunk"]
+size = Vector2(22, 152)
+
+[sub_resource type="CircleShape2D" id="canopy"]
+radius = 44.0
+
+[node name="Tree" type="RigidBody2D"]
+collision_layer = 8
+collision_mask = 1
+mass = 30.0
+continuous_cd = 1
+contact_monitor = true
+max_contacts_reported = 4
+freeze = true
+script = ExtResource("1")
+log_item = ExtResource("2")
+bonus_item = ExtResource("3")
+stump_scene = ExtResource("4")
+
+[node name="TrunkShape" type="CollisionShape2D" parent="."]
+position = Vector2(0, -94)
+shape = SubResource("trunk")
+
+[node name="CanopyShape" type="CollisionShape2D" parent="."]
+position = Vector2(0, -182)
+shape = SubResource("canopy")
+
+[node name="StumpVisual" type="Polygon2D" parent="."]
+color = Color(0.42, 0.26, 0.14, 1)
+polygon = PackedVector2Array(-13.0, -18.0, 13.0, -18.0, 13.0, 0.0, -13.0, 0.0)
+
+[node name="Visual" type="Node2D" parent="."]
+
+[node name="Trunk" type="Polygon2D" parent="Visual"]
+color = Color(0.48, 0.3, 0.16, 1)
+polygon = PackedVector2Array(-11.0, -18.0, 11.0, -18.0, 10.0, -170.0, -10.0, -170.0)
+
+[node name="CanopyBack" type="Polygon2D" parent="Visual"]
+color = Color(0.17, 0.45, 0.2, 1)
+polygon = PackedVector2Array(56.2, -182.0, 52.4, -159.3, 38.5, -146.3, 11.8, -128.3, -12.6, -135.4, -41.9, -142.4, -58.4, -160.0, -62.0, -182.0, -55.8, -206.1, -37.6, -224.2, -13.9, -226.5, 14.2, -232.8, 35.6, -217.4, 58.8, -204.0)
+
+[node name="CanopyFront" type="Polygon2D" parent="Visual"]
+color = Color(0.25, 0.6, 0.27, 1)
+polygon = PackedVector2Array(34.6, -192.0, 28.9, -172.9, 11.4, -159.9, -8.0, -153.6, -30.3, -166.1, -38.9, -176.4, -53.6, -192.0, -44.0, -208.0, -28.0, -220.4, -8.0, -226.9, 12.5, -225.0, 28.5, -211.2)
+
+[node name="Leaves" type="CPUParticles2D" parent="Visual"]
+position = Vector2(0, -180)
+emitting = false
+amount = 14
+lifetime = 0.9
+one_shot = true
+explosiveness = 1.0
+emission_shape = 1
+emission_sphere_radius = 35.0
+direction = Vector2(0, -1)
+spread = 120.0
+gravity = Vector2(0, 350)
+initial_velocity_min = 60.0
+initial_velocity_max = 170.0
+angular_velocity_min = -300.0
+angular_velocity_max = 300.0
+scale_amount_min = 3.0
+scale_amount_max = 6.0
+color = Color(0.3, 0.68, 0.3, 1)

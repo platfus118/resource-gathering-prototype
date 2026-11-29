@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"greataxe"
+display_name = "Iron Greataxe"
+description = "Huge reach, slow swing. Cleaves through several trees at once."
+color = Color(0.68, 0.72, 0.78, 1)
+world_size = Vector2(18, 30)
+is_tool = true
+tool_type = &"axe"
+tool_damage = 8.0
+tool_reach = 120.0
+tool_hit_height = 70.0
+windup_bonus = 0.14
+recovery_bonus = 0.12
+max_targets = 5
+hit_stagger = 0.075
+multi_hit_falloff = 0.9
+handle_length = 54.0
+head_size = Vector2(22, 26)
+handle_color = Color(0.3, 0.2, 0.13, 1)

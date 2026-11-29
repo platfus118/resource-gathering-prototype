@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://57kvlhea1dx5"]
+
+[ext_resource type="Script" uid="uid://del7nej1fv8it" path="res://scripts/items/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"log"
+display_name = "Log"
+description = "A chunky log. Does not stack."
+is_fuel = true
+color = Color(0.55, 0.33, 0.17, 1)
+world_size = Vector2(26, 11)

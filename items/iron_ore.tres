@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="1"]
+[ext_resource type="Resource" path="res://items/iron_bar.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"iron_ore"
+display_name = "Iron Ore"
+description = "Heavy grey-blue ore. Found higher up. Does not stack."
+color = Color(0.6, 0.66, 0.78, 1)
+world_size = Vector2(13, 12)
+smelts_into = ExtResource("2")

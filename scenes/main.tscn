@@ -1,0 +1,177 @@
+[gd_scene format=3 uid="uid://ds1or76f6nh4h"]
+
+[ext_resource type="Resource" path="res://items/boomerang_axe.tres" id="boomerang"]
+[ext_resource type="PackedScene" path="res://scenes/door.tscn" id="door"]
+[ext_resource type="PackedScene" path="res://scenes/furnace.tscn" id="furnace"]
+[ext_resource type="Resource" path="res://items/greataxe.tres" id="greataxe"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="player"]
+[ext_resource type="Script" uid="uid://dg51nu6moxw57" path="res://scripts/debug/debug_spawner.gd" id="spawner"]
+[ext_resource type="PackedScene" path="res://scenes/tree.tscn" id="tree"]
+[ext_resource type="PackedScene" path="res://scenes/ui.tscn" id="ui"]
+[ext_resource type="PackedScene" path="res://scenes/world_item.tscn" id="worlditem"]
+
+[sub_resource type="RectangleShape2D" id="shape_Ground"]
+size = Vector2(4400, 400)
+
+[sub_resource type="RectangleShape2D" id="shape_Ledge"]
+size = Vector2(500, 140)
+
+[sub_resource type="RectangleShape2D" id="shape_Platform1"]
+size = Vector2(160, 16)
+
+[sub_resource type="RectangleShape2D" id="shape_Platform2"]
+size = Vector2(140, 16)
+
+[sub_resource type="RectangleShape2D" id="shape_Platform3"]
+size = Vector2(120, 16)
+
+[sub_resource type="RectangleShape2D" id="shape_WallLeft"]
+size = Vector2(40, 1200)
+
+[sub_resource type="RectangleShape2D" id="shape_WallRight"]
+size = Vector2(40, 1200)
+
+[node name="Main" type="Node2D" unique_id=7344980]
+
+[node name="Background" type="Parallax2D" parent="." unique_id=426795975]
+scroll_scale = Vector2(0.4, 1)
+
+[node name="Hills" type="Polygon2D" parent="Background" unique_id=1005705428]
+color = Color(0.62, 0.8, 0.78, 1)
+polygon = PackedVector2Array(-1500, 300, -1500, -20, -1100, -90, -700, -40, -300, -120, 200, -60, 700, -140, 1200, -50, 1700, -130, 2200, -70, 2700, -150, 3200, -60, 3700, -120, 4300, -40, 4300, 300)
+
+[node name="Level" type="Node2D" parent="." unique_id=1979159667]
+
+[node name="Ground" type="StaticBody2D" parent="Level" unique_id=839575149]
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Level/Ground" unique_id=1137488236]
+position = Vector2(1500, 200)
+shape = SubResource("shape_Ground")
+
+[node name="Look" type="Polygon2D" parent="Level/Ground" unique_id=1415933879]
+color = Color(0.45, 0.33, 0.24, 1)
+polygon = PackedVector2Array(-700, 0, 3700, 0, 3700, 400, -700, 400)
+
+[node name="Grass" type="Polygon2D" parent="Level/Ground" unique_id=1167393514]
+color = Color(0.36, 0.66, 0.29, 1)
+polygon = PackedVector2Array(-700, 0, 3700, 0, 3700, 8, -700, 8)
+
+[node name="Ledge" type="StaticBody2D" parent="Level" unique_id=1558612148]
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Level/Ledge" unique_id=817384384]
+position = Vector2(3000, -70)
+shape = SubResource("shape_Ledge")
+
+[node name="Look" type="Polygon2D" parent="Level/Ledge" unique_id=1694933689]
+color = Color(0.45, 0.33, 0.24, 1)
+polygon = PackedVector2Array(2750, -140, 3250, -140, 3250, 0, 2750, 0)
+
+[node name="Grass" type="Polygon2D" parent="Level/Ledge" unique_id=1303489567]
+color = Color(0.36, 0.66, 0.29, 1)
+polygon = PackedVector2Array(2750, -140, 3250, -140, 3250, -132, 2750, -132)
+
+[node name="Platform1" type="StaticBody2D" parent="Level" unique_id=1522275374]
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Level/Platform1" unique_id=1215427463]
+position = Vector2(460, -92)
+shape = SubResource("shape_Platform1")
+one_way_collision = true
+
+[node name="Look" type="Polygon2D" parent="Level/Platform1" unique_id=1794916108]
+color = Color(0.5, 0.36, 0.22, 1)
+polygon = PackedVector2Array(380, -100, 540, -100, 540, -84, 380, -84)
+
+[node name="Platform2" type="StaticBody2D" parent="Level" unique_id=1772176153]
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Level/Platform2" unique_id=886293606]
+position = Vector2(700, -182)
+shape = SubResource("shape_Platform2")
+one_way_collision = true
+
+[node name="Look" type="Polygon2D" parent="Level/Platform2" unique_id=975693330]
+color = Color(0.5, 0.36, 0.22, 1)
+polygon = PackedVector2Array(630, -190, 770, -190, 770, -174, 630, -174)
+
+[node name="Platform3" type="StaticBody2D" parent="Level" unique_id=27782503]
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Level/Platform3" unique_id=624477458]
+position = Vector2(950, -102)
+shape = SubResource("shape_Platform3")
+one_way_collision = true
+
+[node name="Look" type="Polygon2D" parent="Level/Platform3" unique_id=1901087265]
+color = Color(0.5, 0.36, 0.22, 1)
+polygon = PackedVector2Array(890, -110, 1010, -110, 1010, -94, 890, -94)
+
+[node name="WallLeft" type="StaticBody2D" parent="Level" unique_id=1861503105]
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Level/WallLeft" unique_id=1472418099]
+position = Vector2(-720, -600)
+shape = SubResource("shape_WallLeft")
+
+[node name="Look" type="Polygon2D" parent="Level/WallLeft" unique_id=993435408]
+color = Color(0.45, 0.33, 0.24, 1)
+polygon = PackedVector2Array(-740, -1200, -700, -1200, -700, 0, -740, 0)
+
+[node name="WallRight" type="StaticBody2D" parent="Level" unique_id=82948210]
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Level/WallRight" unique_id=1638652274]
+position = Vector2(3720, -600)
+shape = SubResource("shape_WallRight")
+
+[node name="Look" type="Polygon2D" parent="Level/WallRight" unique_id=277495296]
+color = Color(0.45, 0.33, 0.24, 1)
+polygon = PackedVector2Array(3700, -1200, 3740, -1200, 3740, 0, 3700, 0)
+
+[node name="Tree1" parent="Level" unique_id=1171455838 instance=ExtResource("tree")]
+position = Vector2(1250, 0)
+
+[node name="Tree2" parent="Level" unique_id=510775601 instance=ExtResource("tree")]
+position = Vector2(1550, 0)
+
+[node name="Tree3" parent="Level" unique_id=1474481992 instance=ExtResource("tree")]
+position = Vector2(1850, 0)
+
+[node name="Tree4" parent="Level" unique_id=1903107808 instance=ExtResource("tree")]
+position = Vector2(2200, 0)
+
+[node name="Tree5" parent="Level" unique_id=1977312370 instance=ExtResource("tree")]
+position = Vector2(3050, -140)
+
+[node name="Greataxe" parent="Level" unique_id=1288833970 instance=ExtResource("worlditem")]
+position = Vector2(330, -20)
+item = ExtResource("greataxe")
+persistent_id = "forest_greataxe"
+
+[node name="Furnace" parent="Level" unique_id=1691723180 instance=ExtResource("furnace")]
+position = Vector2(-120, 0)
+
+[node name="BoomerangAxe" parent="Level" unique_id=1773255505 instance=ExtResource("worlditem")]
+position = Vector2(1080, -20)
+item = ExtResource("boomerang")
+persistent_id = "forest_boomerang"
+
+[node name="MineEntrance" parent="Level" unique_id=1504097141 instance=ExtResource("door")]
+position = Vector2(2520, 0)
+target_scene = "res://scenes/mine.tscn"
+target_spawn = "FromForest"
+label_text = "Mine"
+
+[node name="FromMine" type="Marker2D" parent="Level" unique_id=267543332 groups=["spawn_points"]]
+position = Vector2(2470, -2)
+
+[node name="Player" parent="." unique_id=1942954500 instance=ExtResource("player")]
+position = Vector2(150, -2)
+
+[node name="DebugSpawner" type="Node" parent="." unique_id=2056556875 node_paths=PackedStringArray("spawn_parent")]
+script = ExtResource("spawner")
+spawn_parent = NodePath("../Level")
+
+[node name="UI" parent="." unique_id=551708019 instance=ExtResource("ui")]

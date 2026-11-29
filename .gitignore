@@ -1,0 +1,37 @@
+# --- Godot ---------------------------------------------------------------
+# .godot/ is Godot's cache: imported textures, script caches, editor layout.
+# Godot rebuilds it from your source files on open, so sharing it only
+# causes pointless conflicts (it changes every time anyone opens the editor).
+# NOTE: the *.import files next to your assets are NOT ignored on purpose.
+# They hold the import settings (filter, compression...) and must be shared.
+.godot/
+
+# Mono/C# build output (only matters if you ever use C#)
+.mono/
+data_*/
+mono_crash.*.json
+
+# --- Exports / builds ------------------------------------------------------
+# Exported games are big binaries made FROM the project; rebuild, don't commit.
+/builds/
+/export/
+/android/
+*.exe
+*.pck
+*.dmg
+*.apk
+*.aab
+*.x86_64
+*.zip
+
+# Export presets can store signing passwords/keystore paths. Keep them local.
+# (If you want to share presets later, remove this line and check the file first.)
+export_credentials.cfg
+
+# --- OS / editor junk ------------------------------------------------------
+.DS_Store
+Thumbs.db
+*.tmp
+*~
+.vscode/
+.idea/

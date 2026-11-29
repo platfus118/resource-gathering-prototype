@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"tin_bar"
+display_name = "Tin Bar"
+description = "Smelted from 5 tin ore. Does not stack."
+color = Color(0.82, 0.86, 0.84, 1)
+world_size = Vector2(20, 9)

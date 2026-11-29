@@ -1,0 +1,630 @@
+[gd_scene load_steps=20 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="player"]
+[ext_resource type="PackedScene" path="res://scenes/ui.tscn" id="ui"]
+[ext_resource type="PackedScene" path="res://scenes/door.tscn" id="door"]
+[ext_resource type="PackedScene" path="res://scenes/ore_node.tscn" id="ore"]
+[ext_resource type="PackedScene" path="res://scenes/world_item.tscn" id="worlditem"]
+[ext_resource type="Resource" path="res://items/pickaxe.tres" id="pickaxe"]
+[ext_resource type="Resource" path="res://items/copper_ore.tres" id="copper"]
+[ext_resource type="Resource" path="res://items/tin_ore.tres" id="tin"]
+[ext_resource type="Resource" path="res://items/iron_ore.tres" id="iron"]
+[ext_resource type="Resource" path="res://items/stone.tres" id="stone"]
+[ext_resource type="Script" path="res://scripts/fx/flicker_light.gd" id="flicker"]
+
+[sub_resource type="RectangleShape2D" id="shape_Floor"]
+size = Vector2(2580, 400)
+
+[sub_resource type="RectangleShape2D" id="shape_Ceiling"]
+size = Vector2(2580, 200)
+
+[sub_resource type="RectangleShape2D" id="shape_Wall"]
+size = Vector2(140, 3500)
+
+[node name="Mine" type="Node2D"]
+
+[node name="CanvasModulate" type="CanvasModulate" parent="."]
+color = Color(0.05, 0.045, 0.07, 1)
+
+[node name="Background" type="Node2D" parent="."]
+
+[node name="CaveWall" type="Polygon2D" parent="Background"]
+color = Color(0.16, 0.14, 0.16, 1)
+polygon = PackedVector2Array(-400, -3300, 1900, -3300, 1900, 0, -400, 0)
+
+[node name="Blob0" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(-26.5, -2913.6, -46.8, -2900.8, -68.2, -2891.1, -95.5, -2897.3, -102.0, -2913.6, -94.3, -2929.3, -68.2, -2930.5, -48.3, -2925.6)
+
+[node name="Blob1" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(112.0, -1068.3, 104.8, -1049.6, 73.7, -1043.5, 46.8, -1052.2, 25.3, -1068.3, 40.9, -1088.0, 73.7, -1090.4, 104.7, -1086.9)
+
+[node name="Blob2" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(859.7, -429.5, 858.8, -399.1, 808.0, -401.4, 768.7, -406.0, 742.6, -429.5, 774.1, -449.9, 808.0, -464.1, 839.5, -448.5)
+
+[node name="Blob3" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(1196.0, -792.2, 1168.8, -773.0, 1136.9, -759.4, 1100.0, -770.1, 1085.1, -792.2, 1102.5, -812.9, 1136.9, -827.2, 1179.9, -818.0)
+
+[node name="Blob4" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(715.9, -1121.6, 708.0, -1111.0, 690.4, -1104.3, 671.4, -1110.2, 669.8, -1121.6, 675.0, -1130.8, 690.4, -1136.6, 702.9, -1129.1)
+
+[node name="Blob5" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(682.2, -2748.8, 682.8, -2736.2, 661.9, -2736.0, 645.8, -2739.1, 637.2, -2748.8, 640.0, -2761.9, 661.9, -2761.2, 679.9, -2759.6)
+
+[node name="Blob6" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(937.7, -402.5, 903.1, -378.9, 863.7, -366.5, 822.6, -377.8, 789.1, -402.5, 809.3, -435.1, 863.7, -433.5, 900.8, -424.8)
+
+[node name="Blob7" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(180.7, -2534.7, 161.7, -2517.7, 133.5, -2514.3, 102.8, -2516.3, 91.2, -2534.7, 100.5, -2554.5, 133.5, -2567.9, 168.5, -2555.7)
+
+[node name="Blob8" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(828.5, -1274.3, 832.4, -1246.2, 785.6, -1236.6, 739.3, -1246.5, 722.3, -1274.3, 748.7, -1296.4, 785.6, -1305.7, 816.9, -1293.1)
+
+[node name="Blob9" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(1078.9, -3095.8, 1072.7, -3087.5, 1058.9, -3082.9, 1046.0, -3088.1, 1041.2, -3095.8, 1045.1, -3104.1, 1058.9, -3107.1, 1074.4, -3105.1)
+
+[node name="Blob10" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(-298.5, -432.2, -309.2, -412.9, -341.3, -403.4, -375.6, -411.7, -383.5, -432.2, -384.5, -458.1, -341.3, -471.0, -305.3, -453.8)
+
+[node name="Blob11" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(736.1, -3018.3, 728.6, -3008.8, 712.8, -3000.6, 698.0, -3009.4, 693.5, -3018.3, 690.9, -3031.5, 712.8, -3033.7, 727.6, -3027.1)
+
+[node name="Blob12" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(908.1, -3211.3, 889.0, -3187.5, 849.3, -3180.0, 819.7, -3193.6, 805.0, -3211.3, 821.3, -3228.1, 849.3, -3243.6, 883.4, -3231.8)
+
+[node name="Blob13" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(1428.3, -2218.7, 1419.6, -2202.0, 1391.8, -2196.4, 1366.1, -2203.2, 1355.2, -2218.7, 1366.8, -2233.7, 1391.8, -2235.1, 1414.4, -2232.2)
+
+[node name="Blob14" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(436.9, -3204.9, 431.1, -3196.9, 417.8, -3190.8, 399.2, -3193.8, 396.9, -3204.9, 399.3, -3216.0, 417.8, -3221.0, 436.4, -3216.1)
+
+[node name="Blob15" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(465.6, -2576.9, 457.8, -2565.4, 438.7, -2556.6, 411.7, -2560.7, 401.5, -2576.9, 416.4, -2590.2, 438.7, -2597.4, 464.5, -2592.4)
+
+[node name="Blob16" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(-128.2, -1133.3, -151.5, -1101.2, -205.0, -1093.3, -245.0, -1109.3, -282.0, -1133.3, -248.6, -1159.4, -205.0, -1179.7, -146.2, -1168.6)
+
+[node name="Blob17" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(587.4, -1983.5, 551.3, -1958.9, 510.4, -1949.7, 470.0, -1959.2, 427.2, -1983.5, 454.0, -2017.3, 510.4, -2017.6, 567.4, -2017.6)
+
+[node name="Blob18" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(1893.9, -1144.2, 1876.7, -1130.9, 1854.7, -1126.8, 1821.3, -1124.1, 1813.6, -1144.2, 1827.3, -1160.6, 1854.7, -1172.1, 1880.8, -1159.8)
+
+[node name="Blob19" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(1632.1, -590.2, 1624.6, -578.4, 1605.0, -574.0, 1582.2, -576.5, 1577.8, -590.2, 1584.0, -602.8, 1605.0, -605.4, 1631.4, -606.0)
+
+[node name="Blob20" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(474.2, -1797.2, 447.9, -1776.7, 413.7, -1760.7, 378.1, -1775.9, 362.6, -1797.2, 377.7, -1818.8, 413.7, -1820.2, 448.2, -1817.9)
+
+[node name="Blob21" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(72.6, -3287.1, 64.1, -3261.3, 21.1, -3246.0, -23.6, -3260.2, -35.1, -3287.1, -22.8, -3313.5, 21.1, -3325.1, 70.9, -3316.9)
+
+[node name="Blob22" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(-126.7, -1462.2, -129.5, -1446.4, -155.9, -1442.4, -179.9, -1447.8, -193.1, -1462.2, -184.0, -1479.1, -155.9, -1481.4, -131.4, -1477.0)
+
+[node name="Blob23" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(817.5, -1620.1, 803.0, -1595.9, 762.8, -1586.9, 714.4, -1591.1, 701.2, -1620.1, 715.7, -1648.4, 762.8, -1661.2, 797.6, -1641.0)
+
+[node name="Blob24" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(939.0, -206.1, 923.4, -184.2, 886.9, -169.0, 851.5, -184.8, 831.5, -206.1, 851.5, -227.3, 886.9, -247.5, 938.3, -236.9)
+
+[node name="Blob25" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(1725.0, -2793.4, 1696.4, -2773.5, 1663.2, -2752.5, 1613.2, -2763.5, 1613.9, -2793.4, 1613.5, -2823.2, 1663.2, -2826.0, 1703.4, -2817.5)
+
+[node name="Blob26" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(1904.1, -569.6, 1896.9, -557.4, 1876.7, -553.9, 1859.7, -559.4, 1850.9, -569.6, 1854.4, -583.0, 1876.7, -582.5, 1897.3, -582.0)
+
+[node name="Blob27" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(652.6, -3240.7, 639.5, -3224.8, 613.1, -3223.2, 580.3, -3221.1, 570.4, -3240.7, 580.5, -3260.2, 613.1, -3258.6, 636.3, -3254.6)
+
+[node name="Blob28" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(-281.2, -744.9, -285.8, -731.0, -308.9, -720.2, -336.9, -728.1, -338.9, -744.9, -328.8, -756.8, -308.9, -769.6, -284.0, -759.9)
+
+[node name="Blob29" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(1236.1, -3006.6, 1226.6, -2997.2, 1211.0, -2995.7, 1191.1, -2994.7, 1186.4, -3006.6, 1192.3, -3017.8, 1211.0, -3017.5, 1230.1, -3018.1)
+
+[node name="Blob30" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(-206.7, -470.1, -215.1, -451.1, -246.8, -438.4, -274.0, -453.7, -282.3, -470.1, -278.0, -488.8, -246.8, -492.8, -222.0, -485.0)
+
+[node name="Blob31" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(-1.0, -3134.8, -9.2, -3123.1, -28.7, -3114.1, -48.0, -3123.2, -59.2, -3134.8, -46.8, -3145.6, -28.7, -3151.7, -12.3, -3144.6)
+
+[node name="Blob32" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(235.6, -3249.7, 210.7, -3228.8, 176.0, -3215.2, 126.0, -3219.6, 129.4, -3249.7, 128.4, -3278.3, 176.0, -3283.4, 217.0, -3274.3)
+
+[node name="Blob33" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(1570.3, -2010.7, 1560.3, -1986.3, 1519.6, -1985.1, 1481.4, -1987.7, 1468.5, -2010.7, 1484.6, -2031.7, 1519.6, -2037.2, 1549.9, -2028.8)
+
+[node name="Blob34" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(-248.4, -2874.2, -260.2, -2865.4, -274.9, -2862.4, -288.2, -2866.2, -302.6, -2874.2, -294.8, -2886.1, -274.9, -2889.6, -260.0, -2883.1)
+
+[node name="Blob35" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(193.5, -2338.8, 187.3, -2320.7, 157.1, -2315.6, 118.9, -2315.8, 102.8, -2338.8, 125.3, -2357.8, 157.1, -2361.7, 195.4, -2361.7)
+
+[node name="Blob36" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(330.8, -2130.4, 326.0, -2122.0, 312.0, -2118.4, 299.9, -2123.2, 291.9, -2130.4, 301.3, -2136.8, 312.0, -2141.0, 323.2, -2137.2)
+
+[node name="Blob37" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(538.0, -3163.3, 531.8, -3155.6, 518.9, -3150.1, 503.7, -3154.2, 495.1, -3163.3, 502.7, -3173.0, 518.9, -3177.4, 536.7, -3174.0)
+
+[node name="Blob38" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(554.6, -2230.3, 551.9, -2196.7, 495.9, -2184.5, 457.0, -2207.0, 412.7, -2230.3, 435.7, -2266.4, 495.9, -2275.7, 552.1, -2264.0)
+
+[node name="Blob39" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(1515.4, -2843.1, 1507.1, -2819.7, 1468.1, -2810.4, 1429.3, -2819.8, 1418.9, -2843.1, 1428.1, -2867.0, 1468.1, -2874.0, 1504.7, -2865.0)
+
+[node name="Blob40" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(153.9, -3197.8, 144.1, -3188.6, 128.9, -3178.9, 109.3, -3186.0, 100.2, -3197.8, 108.6, -3209.9, 128.9, -3215.4, 147.8, -3209.2)
+
+[node name="Blob41" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(-333.4, -683.6, -350.0, -658.1, -392.4, -645.4, -425.0, -664.0, -458.3, -683.6, -428.9, -705.4, -392.4, -711.4, -355.6, -705.6)
+
+[node name="Blob42" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(1349.9, -2626.9, 1318.7, -2602.2, 1277.5, -2593.9, 1236.6, -2602.3, 1213.6, -2626.9, 1230.6, -2655.0, 1277.5, -2664.0, 1321.8, -2653.5)
+
+[node name="Blob43" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(-184.6, -2816.4, -200.6, -2803.7, -221.8, -2795.8, -239.6, -2805.8, -247.7, -2816.4, -242.6, -2828.9, -221.8, -2838.1, -196.1, -2831.9)
+
+[node name="Blob44" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(1200.2, -2346.0, 1186.7, -2326.4, 1154.1, -2323.2, 1114.5, -2322.2, 1114.3, -2346.0, 1113.1, -2370.6, 1154.1, -2380.2, 1179.3, -2361.1)
+
+[node name="Blob45" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(724.2, -610.7, 699.6, -584.3, 655.6, -574.7, 594.8, -574.2, 595.5, -610.7, 603.9, -641.8, 655.6, -645.4, 706.0, -640.9)
+
+[node name="Blob46" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(1854.2, -2865.1, 1844.2, -2833.3, 1791.3, -2823.6, 1753.0, -2842.0, 1716.2, -2865.1, 1747.3, -2891.5, 1791.3, -2893.7, 1824.6, -2885.0)
+
+[node name="Blob47" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(760.2, -1821.5, 754.2, -1807.5, 730.9, -1802.1, 701.4, -1803.8, 704.1, -1821.5, 702.5, -1838.6, 730.9, -1846.6, 751.3, -1833.8)
+
+[node name="Blob48" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(1790.6, -961.3, 1775.0, -934.7, 1730.7, -923.3, 1671.6, -925.8, 1660.9, -961.3, 1686.7, -987.7, 1730.7, -1000.0, 1772.7, -986.5)
+
+[node name="Blob49" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(-232.4, -2966.4, -234.4, -2933.6, -289.0, -2933.1, -328.6, -2942.6, -352.7, -2966.4, -326.9, -2989.1, -289.0, -3002.0, -233.9, -2999.4)
+
+[node name="Blob50" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(1697.5, -636.8, 1679.4, -609.4, 1633.8, -604.3, 1592.4, -611.9, 1592.9, -636.8, 1592.1, -661.8, 1633.8, -667.7, 1675.9, -662.0)
+
+[node name="Blob51" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(1109.7, -2361.2, 1095.3, -2353.5, 1082.3, -2347.9, 1067.6, -2352.4, 1062.1, -2361.2, 1064.5, -2371.9, 1082.3, -2378.0, 1096.4, -2369.7)
+
+[node name="Blob52" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(1155.2, -2313.3, 1137.7, -2295.9, 1108.8, -2288.8, 1079.2, -2295.5, 1049.9, -2313.3, 1074.2, -2334.0, 1108.8, -2338.5, 1150.5, -2338.3)
+
+[node name="Blob53" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(1915.0, -1824.1, 1907.2, -1814.9, 1891.9, -1809.1, 1876.6, -1814.9, 1868.2, -1824.1, 1874.9, -1834.3, 1891.9, -1841.1, 1914.9, -1837.9)
+
+[node name="Blob54" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(1366.2, -1946.1, 1351.8, -1929.5, 1324.2, -1923.2, 1301.3, -1932.3, 1287.3, -1946.1, 1288.0, -1967.8, 1324.2, -1966.3, 1353.6, -1963.7)
+
+[node name="Blob55" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(1075.8, -469.8, 1067.4, -458.2, 1048.1, -452.0, 1026.7, -456.9, 1009.8, -469.8, 1022.2, -485.4, 1048.1, -492.0, 1064.9, -479.9)
+
+[node name="Blob56" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(-260.2, -972.8, -276.7, -943.3, -325.8, -942.8, -370.4, -946.1, -406.6, -972.8, -380.6, -1005.6, -325.8, -1019.8, -267.6, -1007.7)
+
+[node name="Blob57" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(199.8, -2942.3, 193.1, -2929.4, 171.5, -2921.8, 149.5, -2929.1, 141.4, -2942.3, 149.0, -2955.8, 171.5, -2958.8, 191.8, -2954.5)
+
+[node name="Blob58" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(-270.2, -734.1, -284.7, -719.5, -309.0, -716.7, -327.5, -723.0, -337.2, -734.1, -333.3, -748.6, -309.0, -755.2, -290.8, -745.0)
+
+[node name="Blob59" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(-190.7, -1579.8, -207.5, -1561.5, -238.2, -1548.1, -265.1, -1563.7, -283.5, -1579.8, -273.1, -1600.8, -238.2, -1617.0, -200.0, -1602.7)
+
+[node name="Blob60" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(1660.8, -1741.0, 1660.7, -1724.2, 1632.7, -1719.7, 1612.1, -1728.7, 1608.2, -1741.0, 1609.9, -1754.7, 1632.7, -1762.0, 1654.5, -1754.1)
+
+[node name="Blob61" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(250.5, -1111.1, 228.6, -1088.9, 191.7, -1073.5, 145.4, -1083.3, 117.4, -1111.1, 150.8, -1135.6, 191.7, -1158.0, 245.6, -1143.4)
+
+[node name="Blob62" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(825.0, -2626.9, 819.0, -2592.2, 761.2, -2590.3, 718.4, -2601.2, 681.6, -2626.9, 716.5, -2653.7, 761.2, -2678.7, 810.9, -2656.7)
+
+[node name="Blob63" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(76.0, -2567.5, 66.9, -2545.8, 30.8, -2546.9, 2.9, -2550.8, -4.9, -2567.5, -5.6, -2589.4, 30.8, -2588.0, 53.7, -2581.2)
+
+[node name="Blob64" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(-182.2, -2009.9, -209.0, -1978.3, -261.7, -1959.9, -319.0, -1975.5, -322.7, -2009.9, -301.4, -2033.8, -261.7, -2058.7, -208.7, -2041.7)
+
+[node name="Blob65" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(-289.5, -1120.7, -300.9, -1105.2, -326.6, -1100.8, -347.7, -1108.0, -362.0, -1120.7, -352.6, -1136.3, -326.6, -1149.9, -303.9, -1134.3)
+
+[node name="Blob66" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(1862.6, -2619.7, 1849.5, -2600.7, 1817.8, -2597.4, 1796.7, -2607.1, 1779.8, -2619.7, 1792.3, -2635.0, 1817.8, -2647.7, 1840.9, -2633.6)
+
+[node name="Blob67" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(458.4, -357.9, 455.4, -347.3, 437.8, -343.2, 426.0, -350.8, 421.2, -357.9, 425.9, -365.0, 437.8, -373.5, 451.2, -365.9)
+
+[node name="Blob68" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(1352.1, -352.8, 1351.5, -333.1, 1318.8, -328.9, 1295.3, -338.7, 1277.1, -352.8, 1294.6, -367.3, 1318.8, -372.8, 1338.8, -364.8)
+
+[node name="Blob69" type="Polygon2D" parent="Background"]
+color = Color(0.2, 0.17, 0.19, 1)
+polygon = PackedVector2Array(1402.7, -294.0, 1366.5, -276.9, 1338.0, -266.5, 1301.0, -271.8, 1272.9, -294.0, 1292.0, -321.6, 1338.0, -324.0, 1370.8, -313.7)
+
+[node name="Level" type="Node2D" parent="."]
+
+[node name="Floor" type="StaticBody2D" parent="Level"]
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Level/Floor"]
+position = Vector2(750.0, 200)
+shape = SubResource("shape_Floor")
+
+[node name="Look" type="Polygon2D" parent="Level/Floor"]
+color = Color(0.3, 0.26, 0.27, 1)
+polygon = PackedVector2Array(-540, 0, 2040, 0, 2040, 400, -540, 400)
+
+[node name="Top" type="Polygon2D" parent="Level/Floor"]
+color = Color(0.5, 0.44, 0.4, 1)
+polygon = PackedVector2Array(-540, 0, 2040, 0, 2040, 6, -540, 6)
+
+[node name="Ceiling" type="StaticBody2D" parent="Level"]
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Level/Ceiling"]
+position = Vector2(750.0, -3400)
+shape = SubResource("shape_Ceiling")
+
+[node name="Look" type="Polygon2D" parent="Level/Ceiling"]
+color = Color(0.3, 0.26, 0.27, 1)
+polygon = PackedVector2Array(-540, -3500, 2040, -3500, 2040, -3300, -540, -3300)
+
+[node name="WallLeft" type="StaticBody2D" parent="Level"]
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Level/WallLeft"]
+position = Vector2(-470.0, -1750.0)
+shape = SubResource("shape_Wall")
+
+[node name="Look" type="Polygon2D" parent="Level/WallLeft"]
+color = Color(0.3, 0.26, 0.27, 1)
+polygon = PackedVector2Array(-540, -3500, -400, -3500, -400, 0, -540, 0)
+
+[node name="WallRight" type="StaticBody2D" parent="Level"]
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Level/WallRight"]
+position = Vector2(1970.0, -1750.0)
+shape = SubResource("shape_Wall")
+
+[node name="Look" type="Polygon2D" parent="Level/WallRight"]
+color = Color(0.3, 0.26, 0.27, 1)
+polygon = PackedVector2Array(1900, -3500, 2040, -3500, 2040, 0, 1900, 0)
+
+[node name="Exit" parent="Level" instance=ExtResource("door")]
+position = Vector2(0, 0)
+target_scene = "res://scenes/main.tscn"
+target_spawn = "FromMine"
+label_text = "Forest"
+
+[node name="ExitGlow" type="PointLight2D" parent="Level"]
+position = Vector2(0, -40)
+color = Color(0.6, 0.8, 1, 1)
+script = ExtResource("flicker")
+base_energy = 0.5
+radius = 90.0
+flicker_amount = 0.05
+flicker_speed = 2.0
+
+[node name="FromForest" type="Marker2D" parent="Level" groups=["spawn_points"]]
+position = Vector2(60, -2)
+
+[node name="Pickaxe" parent="Level" instance=ExtResource("worlditem")]
+position = Vector2(200, -20)
+item = ExtResource("pickaxe")
+persistent_id = "mine_pickaxe"
+
+[node name="Ores" type="Node2D" parent="Level"]
+
+[node name="Ore1" parent="Level/Ores" instance=ExtResource("ore")]
+position = Vector2(380, -40)
+rock_color = Color(0.42, 0.4, 0.43, 1)
+vein_color = Color(0.88, 0.52, 0.3, 1)
+ore_item = ExtResource("copper")
+secondary_item = ExtResource("stone")
+
+[node name="Ore2" parent="Level/Ores" instance=ExtResource("ore")]
+position = Vector2(470, -34)
+rock_color = Color(0.42, 0.4, 0.43, 1)
+vein_color = Color(0.88, 0.52, 0.3, 1)
+ore_item = ExtResource("copper")
+secondary_item = ExtResource("stone")
+
+[node name="Ore3" parent="Level/Ores" instance=ExtResource("ore")]
+position = Vector2(942, -100)
+rock_color = Color(0.42, 0.4, 0.43, 1)
+vein_color = Color(0.88, 0.52, 0.3, 1)
+ore_item = ExtResource("copper")
+secondary_item = ExtResource("stone")
+
+[node name="Ore4" parent="Level/Ores" instance=ExtResource("ore")]
+position = Vector2(923, -215)
+rock_color = Color(0.42, 0.4, 0.43, 1)
+vein_color = Color(0.88, 0.52, 0.3, 1)
+ore_item = ExtResource("copper")
+secondary_item = ExtResource("stone")
+
+[node name="Ore5" parent="Level/Ores" instance=ExtResource("ore")]
+position = Vector2(1130, -330)
+rock_color = Color(0.42, 0.4, 0.43, 1)
+vein_color = Color(0.88, 0.52, 0.3, 1)
+ore_item = ExtResource("copper")
+secondary_item = ExtResource("stone")
+
+[node name="Ore6" parent="Level/Ores" instance=ExtResource("ore")]
+position = Vector2(1090, -445)
+rock_color = Color(0.42, 0.4, 0.43, 1)
+vein_color = Color(0.88, 0.52, 0.3, 1)
+ore_item = ExtResource("copper")
+secondary_item = ExtResource("stone")
+
+[node name="Ore7" parent="Level/Ores" instance=ExtResource("ore")]
+position = Vector2(1272, -560)
+rock_color = Color(0.42, 0.4, 0.43, 1)
+vein_color = Color(0.88, 0.52, 0.3, 1)
+ore_item = ExtResource("copper")
+secondary_item = ExtResource("stone")
+
+[node name="Ore8" parent="Level/Ores" instance=ExtResource("ore")]
+position = Vector2(1202, -675)
+rock_color = Color(0.42, 0.4, 0.43, 1)
+vein_color = Color(0.88, 0.52, 0.3, 1)
+ore_item = ExtResource("copper")
+secondary_item = ExtResource("stone")
+
+[node name="Ore9" parent="Level/Ores" instance=ExtResource("ore")]
+position = Vector2(1349, -790)
+rock_color = Color(0.42, 0.4, 0.43, 1)
+vein_color = Color(0.88, 0.52, 0.3, 1)
+ore_item = ExtResource("copper")
+secondary_item = ExtResource("stone")
+
+[node name="Ore10" parent="Level/Ores" instance=ExtResource("ore")]
+position = Vector2(1254, -905)
+rock_color = Color(0.42, 0.4, 0.43, 1)
+vein_color = Color(0.88, 0.52, 0.3, 1)
+ore_item = ExtResource("copper")
+secondary_item = ExtResource("stone")
+
+[node name="Ore11" parent="Level/Ores" instance=ExtResource("ore")]
+position = Vector2(1370, -1020)
+rock_color = Color(0.42, 0.4, 0.43, 1)
+vein_color = Color(0.88, 0.52, 0.3, 1)
+ore_item = ExtResource("copper")
+secondary_item = ExtResource("stone")
+
+[node name="Ore12" parent="Level/Ores" instance=ExtResource("ore")]
+position = Vector2(1242, -1135)
+rock_color = Color(0.42, 0.4, 0.43, 1)
+vein_color = Color(0.88, 0.52, 0.3, 1)
+ore_item = ExtResource("copper")
+secondary_item = ExtResource("stone")
+
+[node name="Ore13" parent="Level/Ores" instance=ExtResource("ore")]
+position = Vector2(1321, -1250)
+rock_color = Color(0.4, 0.4, 0.42, 1)
+vein_color = Color(0.8, 0.84, 0.82, 1)
+ore_item = ExtResource("tin")
+secondary_item = ExtResource("stone")
+
+[node name="Ore14" parent="Level/Ores" instance=ExtResource("ore")]
+position = Vector2(1160, -1380)
+rock_color = Color(0.4, 0.4, 0.42, 1)
+vein_color = Color(0.8, 0.84, 0.82, 1)
+ore_item = ExtResource("tin")
+secondary_item = ExtResource("stone")
+
+[node name="Ore15" parent="Level/Ores" instance=ExtResource("ore")]
+position = Vector2(1198, -1510)
+rock_color = Color(0.4, 0.4, 0.42, 1)
+vein_color = Color(0.8, 0.84, 0.82, 1)
+ore_item = ExtResource("tin")
+secondary_item = ExtResource("stone")
+
+[node name="Ore16" parent="Level/Ores" instance=ExtResource("ore")]
+position = Vector2(977, -1640)
+rock_color = Color(0.4, 0.4, 0.42, 1)
+vein_color = Color(0.8, 0.84, 0.82, 1)
+ore_item = ExtResource("tin")
+secondary_item = ExtResource("stone")
+
+[node name="Ore17" parent="Level/Ores" instance=ExtResource("ore")]
+position = Vector2(1000, -1770)
+rock_color = Color(0.4, 0.4, 0.42, 1)
+vein_color = Color(0.8, 0.84, 0.82, 1)
+ore_item = ExtResource("tin")
+secondary_item = ExtResource("stone")
+
+[node name="Ore18" parent="Level/Ores" instance=ExtResource("ore")]
+position = Vector2(784, -1900)
+rock_color = Color(0.4, 0.4, 0.42, 1)
+vein_color = Color(0.8, 0.84, 0.82, 1)
+ore_item = ExtResource("tin")
+secondary_item = ExtResource("stone")
+
+[node name="Ore19" parent="Level/Ores" instance=ExtResource("ore")]
+position = Vector2(797, -2030)
+rock_color = Color(0.4, 0.4, 0.42, 1)
+vein_color = Color(0.8, 0.84, 0.82, 1)
+ore_item = ExtResource("tin")
+secondary_item = ExtResource("stone")
+
+[node name="Ore20" parent="Level/Ores" instance=ExtResource("ore")]
+position = Vector2(552, -2160)
+rock_color = Color(0.4, 0.4, 0.42, 1)
+vein_color = Color(0.8, 0.84, 0.82, 1)
+ore_item = ExtResource("tin")
+secondary_item = ExtResource("stone")
+
+[node name="Ore21" parent="Level/Ores" instance=ExtResource("ore")]
+position = Vector2(592, -2290)
+rock_color = Color(0.36, 0.36, 0.42, 1)
+vein_color = Color(0.7, 0.78, 0.92, 1)
+ore_item = ExtResource("iron")
+secondary_item = ExtResource("stone")
+depletes_on_hit = true
+
+[node name="Ore22" parent="Level/Ores" instance=ExtResource("ore")]
+position = Vector2(712, -2330)
+rock_color = Color(0.36, 0.36, 0.42, 1)
+vein_color = Color(0.7, 0.78, 0.92, 1)
+ore_item = ExtResource("iron")
+secondary_item = ExtResource("stone")
+depletes_on_hit = true
+
+[node name="Ore23" parent="Level/Ores" instance=ExtResource("ore")]
+position = Vector2(384, -2415)
+rock_color = Color(0.36, 0.36, 0.42, 1)
+vein_color = Color(0.7, 0.78, 0.92, 1)
+ore_item = ExtResource("iron")
+secondary_item = ExtResource("stone")
+depletes_on_hit = true
+
+[node name="Ore24" parent="Level/Ores" instance=ExtResource("ore")]
+position = Vector2(450, -2540)
+rock_color = Color(0.36, 0.36, 0.42, 1)
+vein_color = Color(0.7, 0.78, 0.92, 1)
+ore_item = ExtResource("iron")
+secondary_item = ExtResource("stone")
+depletes_on_hit = true
+
+[node name="Ore25" parent="Level/Ores" instance=ExtResource("ore")]
+position = Vector2(273, -2665)
+rock_color = Color(0.36, 0.36, 0.42, 1)
+vein_color = Color(0.7, 0.78, 0.92, 1)
+ore_item = ExtResource("iron")
+secondary_item = ExtResource("stone")
+depletes_on_hit = true
+
+[node name="Ore26" parent="Level/Ores" instance=ExtResource("ore")]
+position = Vector2(153, -2705)
+rock_color = Color(0.36, 0.36, 0.42, 1)
+vein_color = Color(0.7, 0.78, 0.92, 1)
+ore_item = ExtResource("iron")
+secondary_item = ExtResource("stone")
+depletes_on_hit = true
+
+[node name="Ore27" parent="Level/Ores" instance=ExtResource("ore")]
+position = Vector2(363, -2790)
+rock_color = Color(0.36, 0.36, 0.42, 1)
+vein_color = Color(0.7, 0.78, 0.92, 1)
+ore_item = ExtResource("iron")
+secondary_item = ExtResource("stone")
+depletes_on_hit = true
+
+[node name="Ore28" parent="Level/Ores" instance=ExtResource("ore")]
+position = Vector2(223, -2915)
+rock_color = Color(0.36, 0.36, 0.42, 1)
+vein_color = Color(0.7, 0.78, 0.92, 1)
+ore_item = ExtResource("iron")
+secondary_item = ExtResource("stone")
+depletes_on_hit = true
+
+[node name="Ore29" parent="Level/Ores" instance=ExtResource("ore")]
+position = Vector2(160, -3010)
+rock_color = Color(0.36, 0.36, 0.42, 1)
+vein_color = Color(0.7, 0.78, 0.92, 1)
+ore_item = ExtResource("iron")
+secondary_item = ExtResource("stone")
+depletes_on_hit = true
+
+[node name="Ore30" parent="Level/Ores" instance=ExtResource("ore")]
+position = Vector2(280, -3010)
+rock_color = Color(0.36, 0.36, 0.42, 1)
+vein_color = Color(0.7, 0.78, 0.92, 1)
+ore_item = ExtResource("iron")
+secondary_item = ExtResource("stone")
+depletes_on_hit = true
+
+[node name="Ore31" parent="Level/Ores" instance=ExtResource("ore")]
+position = Vector2(400, -3010)
+rock_color = Color(0.36, 0.36, 0.42, 1)
+vein_color = Color(0.7, 0.78, 0.92, 1)
+ore_item = ExtResource("iron")
+secondary_item = ExtResource("stone")
+depletes_on_hit = true
+
+[node name="Player" parent="." instance=ExtResource("player")]
+position = Vector2(60, -2)
+
+[node name="Light" type="PointLight2D" parent="Player"]
+position = Vector2(0, -24)
+color = Color(1, 0.85, 0.65, 1)
+script = ExtResource("flicker")
+
+[node name="UI" parent="." instance=ExtResource("ui")]

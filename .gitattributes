@@ -1,0 +1,27 @@
+# Mac, Windows and Linux end text lines differently (LF vs CRLF).
+# If you and a friend on Windows both commit, every line of a file could look
+# "changed" just from line endings. This forces LF everywhere in the repo.
+* text=auto eol=lf
+
+# Godot's text files: diff them as text so you can see what changed.
+*.gd       text eol=lf
+*.tscn     text eol=lf
+*.tres     text eol=lf
+*.godot    text eol=lf
+*.import   text eol=lf
+*.gdshader text eol=lf
+*.cfg      text eol=lf
+*.uid      text eol=lf
+
+# Binary assets: never touch line endings, never try to merge them.
+*.png  binary
+*.jpg  binary
+*.webp binary
+*.psd  binary
+*.kra  binary
+*.aseprite binary
+*.ttf  binary
+*.otf  binary
+*.wav  binary
+*.ogg  binary
+*.mp3  binary

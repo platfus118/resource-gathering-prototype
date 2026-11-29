@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"boomerang_axe"
+display_name = "Boomerang Axe"
+description = "Throw it! Tap for a short throw, charge to send it far. Hits trees on the way out AND back."
+color = Color(0.5, 0.78, 0.82, 1)
+world_size = Vector2(20, 18)
+is_tool = true
+tool_type = &"axe"
+tool_damage = 5.0
+tool_reach = 40.0
+is_throwable = true
+throw_min_distance = 140.0
+throw_max_distance = 460.0
+head_shape = 2
+handle_length = 26.0
+head_size = Vector2(11, 12)
+handle_color = Color(0.35, 0.22, 0.15, 1)

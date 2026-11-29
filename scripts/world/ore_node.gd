@@ -1,13 +1,16 @@
-## OreNode: a rock in the mine wall. The harder you hit, the more ore flies out.
-## By default it never depletes. With `depletes_on_hit` on (iron, high up in
-## the mine) it crumbles after ONE hit and grows back after `respawn_time`.
-## That changes the climb: you can't pogo on the same rock, you have to keep
-## moving to the next one.
+## OreNode: a VEIN in the tower. Veins are permanent stairs: you pogo off
+## them to climb, and each hit knocks ore loose. The ore falls (almost)
+## straight down and lands on the nearest surface below.
+##
+## TOWER RULES (see Combo for the "set"):
+##   * a vein yields ore ONCE per set. Hit it again before you touch the
+##     floor and it still bounces you, but gives no ore and no combo
+##     (it goes dim so you can see it's spent). Touching the floor recharges it.
+##   * `tier` above your pick tier = you can't mine it yet: weak bounce,
+##     a dull grey clunk and a lock number, so you know to come back later.
 ##
 ## It sits on the "resources" physics layer like trees, so the player's
 ## attack finds it, but the player walks/jumps in front of it (no collision).
-## That's also what makes the air-bounce work: you can be right in front of
-## an ore in mid-air, hit it, and pogo off it.
 class_name OreNode
 extends StaticBody2D
 
@@ -15,6 +18,12 @@ extends StaticBody2D
 @export var preferred_tool: StringName = &"pickaxe"
 ## Damage multiplier for the wrong tool (an axe on a rock).
 @export_range(0.0, 1.0) var wrong_tool_multiplier: float = 0.15
+
+@export_group("Tier")
+## Pick tier needed to mine this vein (1 = the starting pick).
+@export_range(1, 5) var tier: int = 1
+## Bounce strength (x normal) when your pick is too weak for this vein.
+@export_range(0.0, 1.0) var weak_bounce_factor: float = 0.45
 
 @export_group("Drops")
 @export var ore_item: ItemData
@@ -25,6 +34,8 @@ extends StaticBody2D
 ## A stackable secondary (stone), dropped by any tool.
 @export var secondary_item: ItemData
 @export_range(0.0, 1.0) var secondary_chance: float = 0.5
+## Most ore one hit can give WITH the combo multiplier on top.
+@export var max_ores_with_combo: int = 14
 
 @export_group("Depleting")
 ## Crumble after a single hit, then come back after respawn_time seconds.
@@ -38,6 +49,7 @@ extends StaticBody2D
 
 var _shake_tween: Tween
 var _depleted := false
+var _lock_label: Label
 
 @onready var visual: Node2D = $Visual
 @onready var sparks: CPUParticles2D = $Sparks
@@ -50,6 +62,50 @@ func _ready() -> void:
 	for v in $Visual/Veins.get_children():
 		v.color = vein_color
 	sparks.color = vein_color.lightened(0.3)
+	add_to_group("veins")
+	_lock_label = Label.new()
+	var ls := LabelSettings.new()
+	ls.font_size = 14
+	ls.font_color = Color(0.8, 0.8, 0.85)
+	ls.outline_size = 4
+	ls.outline_color = Color(0, 0, 0)
+	_lock_label.label_settings = ls
+	_lock_label.text = ["", "I", "II", "III", "IV", "V"][tier]
+	_lock_label.position = Vector2(-12, -10)
+	_lock_label.size = Vector2(24, 20)
+	_lock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	add_child(_lock_label)
+	Combo.set_closed.connect(_on_set_closed)
+	GameState.progress_changed.connect(_refresh_look)
+	_refresh_look()
+
+
+func can_mine() -> bool:
+	return GameState.pick_tier >= tier
+
+
+## How hard you bounce off this vein (1 = normal). The player asks this
+## BEFORE delivering the hit.
+func get_bounce_factor(tool_type: StringName) -> float:
+	var right_tool := preferred_tool == &"" or tool_type == preferred_tool
+	return 1.0 if right_tool and can_mine() else weak_bounce_factor
+
+
+func _refresh_look() -> void:
+	var locked := not can_mine()
+	_lock_label.visible = locked
+	var used := Combo.is_vein_used(self)
+	for v in $Visual/Veins.get_children():
+		if locked:
+			v.color = vein_color.lerp(Color(0.35, 0.35, 0.38), 0.7)
+		elif used:
+			v.color = vein_color.darkened(0.6)
+		else:
+			v.color = vein_color
+
+
+func _on_set_closed() -> void:
+	_refresh_look()
 
 
 func is_hittable() -> bool:
@@ -64,20 +120,60 @@ func take_hit(hit: HitInfo) -> void:
 		if randf() < 0.5:
 			FX.popup_text(global_position + Vector2(0, -50), "need a %s" % preferred_tool, Color(0.8, 0.8, 0.8), 14)
 
-	Combo.register_hit()
-	FX.damage_number(global_position + Vector2(-hit.direction * 8, -40 - randf() * 20), int(dmg), hit.is_crit, hit.is_perfect)
-	_shake(hit.direction)
-	sparks.restart()
+	# Too hard for your pick: a dull clunk, no ore, no combo.
+	if right_tool and not can_mine():
+		_clunk(hit.direction)
+		FX.popup_text(global_position + Vector2(0, -48), "too hard (needs pick %s)" % _lock_label.text, Color(0.7, 0.7, 0.75), 14)
+		return
 
-	# Drops: more damage = more ore. randf() adds a "maybe one more" roll.
+	_shake(hit.direction)
+
+	# Already used this set: still a stair, but spent.
+	if Combo.is_vein_used(self):
+		FX.popup_text(global_position + Vector2(0, -44), "spent", Color(0.6, 0.6, 0.65), 13)
+		return
+
+	Combo.register_vein(self)
+	FX.damage_number(global_position + Vector2(-hit.direction * 8, -40 - randf() * 20), int(dmg), hit.is_crit, hit.is_perfect)
+	sparks.restart()
+	if hit.source and hit.source.has_method("on_vein_yield"):
+		hit.source.on_vein_yield()
+
+	# Drops: more damage = more ore, times the set's combo multiplier.
 	if right_tool and ore_item:
-		var n := clampi(int(dmg / damage_per_ore + randf()), 1, max_ores_per_hit)
+		var mult := Combo.multiplier()
+		var base := clampi(int(dmg / damage_per_ore + randf()), 1, max_ores_per_hit)
+		var n := clampi(int(roundf(base * mult)), 1, max_ores_with_combo)
 		for i in n:
 			_drop(ore_item, 1, -hit.direction)
+		Combo.add_set_ore(n)
+		if mult > 1.0:
+			FX.popup_text(global_position + Vector2(30, -62), "x%.1f" % mult, Color(1.0, 0.85, 0.4), 18)
 	if secondary_item and randf() < secondary_chance:
 		_drop(secondary_item, randi_range(1, 2), -hit.direction)
+	_refresh_look()
 	if depletes_on_hit:
 		_deplete()
+
+
+## The "you can't mine this yet" feedback: grey, heavy, short.
+func _clunk(dir: float) -> void:
+	if _shake_tween:
+		_shake_tween.kill()
+	visual.position = Vector2(-dir * 2, 0)
+	visual.modulate = Color(0.6, 0.6, 0.7)
+	_shake_tween = create_tween()
+	_shake_tween.tween_property(visual, "position", Vector2.ZERO, 0.08)
+	_shake_tween.parallel().tween_property(visual, "modulate", Color.WHITE, 0.25)
+	var old := sparks.color
+	sparks.color = Color(0.55, 0.55, 0.6)
+	sparks.amount = 5
+	sparks.restart()
+	FX.shake(0.05)
+	await get_tree().create_timer(0.5, false).timeout
+	if is_inside_tree():
+		sparks.color = old
+		sparks.amount = 12
 
 
 func _deplete() -> void:
@@ -116,6 +212,8 @@ func _shake(dir: float) -> void:
 
 
 func _drop(item: ItemData, amount: int, side: float) -> void:
-	# Ores burst out in a fan, mostly toward the player and upward.
-	var vel := Vector2(side * randf_range(30, 200) + randf_range(-60, 60), randf_range(-380, -200))
-	WorldItem.spawn(item, amount, global_position + Vector2(side * 10, -6), get_parent(), vel)
+	# Ore pops out a little and falls almost straight down, so it lands on
+	# the nearest surface under this vein (and you know where to collect it).
+	var vel := Vector2(side * randf_range(10, 70) + randf_range(-30, 30), randf_range(-160, -60))
+	var wi := WorldItem.spawn(item, amount, global_position + Vector2(side * 6, 10), get_parent(), vel)
+	wi.add_to_group("trip_ore")

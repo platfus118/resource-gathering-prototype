@@ -29,6 +29,41 @@ var collected_pickups := {}
 ## you put in are still there when you come back from the mine.
 var furnace_data := {}
 
+# ---------------------------------------------------------------- tower progress
+# Everything the player has unlocked in the tower (pick tier, light, parachute,
+# movement tech, camps). Lives here so it survives scene changes and resets.
+# Anything that looks different after an upgrade (vein locks, the light)
+# listens to `progress_changed` and redraws itself.
+signal progress_changed
+
+## 1 = starting pick. Veins and gates with a higher tier can't be mined yet.
+var pick_tier: int = 1
+## Index into LIGHT_RADII. Upgraded with copper (the basic ore).
+var light_level: int = 0
+const LIGHT_RADII := [95.0, 150.0, 215.0, 290.0]
+## The parachute is the first thing you craft.
+var has_parachute: bool = false
+## Seconds of glide in a full canopy.
+var chute_capacity: float = 2.2
+## Movement tech, found lying in the tower.
+var has_jump_reset: bool = false
+var has_dash: bool = false
+## camp_id -> true once you've reached that camp.
+var camps_unlocked := {}
+## recipe id -> true once crafted (one-off upgrades).
+var recipes_done := {}
+## gate_id -> true once broken, so it stays broken.
+var broken_gates := {}
+
+
+func light_radius() -> float:
+	return LIGHT_RADII[clampi(light_level, 0, LIGHT_RADII.size() - 1)]
+
+
+func notify_progress() -> void:
+	progress_changed.emit()
+
+
 @export var fade_time: float = 0.25
 
 var _fade: ColorRect

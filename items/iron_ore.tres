@@ -7,7 +7,8 @@
 script = ExtResource("1")
 id = &"iron_ore"
 display_name = "Iron Ore"
-description = "Heavy grey-blue ore. Found higher up. Does not stack."
+description = "Heavy grey-blue ore. Found higher up."
+stackable = true
 color = Color(0.6, 0.66, 0.78, 1)
 world_size = Vector2(13, 12)
 smelts_into = ExtResource("2")

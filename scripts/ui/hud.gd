@@ -1,4 +1,4 @@
-## Tiny on-screen helper: controls + a live readout of the player state.
+## Tiny on-screen helper: controls + a live readout of your tower progress.
 ## Handy while tuning; delete or hide it whenever.
 extends Label
 
@@ -11,17 +11,22 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	var s := "Move: A/D or arrows    Jump: Space or C (hold = higher)    Interact: E / W / Up\n"
-	s += "Attack: X or J (tap, or HOLD to charge, release on the flash)\n"
-	s += "Pick up: Z (hold to vacuum several)    Inventory: Tab    Restart: R\n"
-	s += "Inventory: click a tool to wield, drag to move, drag out, right click or Shift+click to drop (Shift+drag drops many).\n"
-	s += "Doors: Up/W to enter.  Hit things mid-air to bounce!  F11 fullscreen.  Debug: T plants a tree."
+	var s := "Move: A/D   Jump: Space (in air: hold to glide, on a ledge: S/Down + jump drops through)   Attack: X / Left click   Pick up: Z (hold)\n"
+	s += "Hit a vein in mid-air to pogo up. Each vein gives ore ONCE per set; touching the floor ends the set.\n"
+	s += "Camp: Up/W for the skill tree.   Inventory: Tab   Restart: R   F11 fullscreen"
+	if GameState.has_dash:
+		s += "   Dash: Shift / L"
 	if player:
-		var logs := 0
-		for slot in player.inventory.slots:
-			if slot != null and slot.item.id == &"log":
-				logs += 1
-		s += "\n\nspeed %4d, %4d   floor %s   attack %s   logs %d" % [
-			player.velocity.x, player.velocity.y, player.is_on_floor(),
-			Player.AttackState.keys()[player.attack_state], logs]
+		s += "\n\nPick: tier %d    Light: %d/3    Mining: %d%%" % [GameState.pick_tier, GameState.light_level, roundi(GameState.mining_multiplier() * 100)]
+		if not GameState.has_parachute:
+			s += "    Chute: buy it at a camp"
+		var tech := []
+		if GameState.has_jump_reset:
+			tech.append("jump reset")
+		if GameState.has_dash:
+			tech.append("dash")
+		if not tech.is_empty():
+			s += "    Tech: " + ", ".join(tech)
+		if Combo.set_veins > 0:
+			s += "\nSet: %d veins   x%.1f ore   %d ore knocked loose" % [Combo.set_veins, Combo.multiplier(), Combo.set_ore]
 	text = s

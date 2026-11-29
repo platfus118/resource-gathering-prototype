@@ -1,25 +1,53 @@
-[gd_scene load_steps=20 format=3]
+[gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="player"]
 [ext_resource type="PackedScene" path="res://scenes/ui.tscn" id="ui"]
 [ext_resource type="PackedScene" path="res://scenes/door.tscn" id="door"]
 [ext_resource type="PackedScene" path="res://scenes/ore_node.tscn" id="ore"]
-[ext_resource type="PackedScene" path="res://scenes/world_item.tscn" id="worlditem"]
 [ext_resource type="Resource" path="res://items/pickaxe.tres" id="pickaxe"]
 [ext_resource type="Resource" path="res://items/copper_ore.tres" id="copper"]
 [ext_resource type="Resource" path="res://items/tin_ore.tres" id="tin"]
 [ext_resource type="Resource" path="res://items/iron_ore.tres" id="iron"]
-[ext_resource type="Resource" path="res://items/stone.tres" id="stone"]
 [ext_resource type="Script" path="res://scripts/fx/flicker_light.gd" id="flicker"]
+[ext_resource type="Script" path="res://scripts/world/camp.gd" id="camp"]
+[ext_resource type="Script" path="res://scripts/world/gate.gd" id="gate"]
+[ext_resource type="Script" path="res://scripts/world/tech_pickup.gd" id="tech"]
 
 [sub_resource type="RectangleShape2D" id="shape_Floor"]
-size = Vector2(2580, 400)
+size = Vector2(4240, 1400)
 
 [sub_resource type="RectangleShape2D" id="shape_Ceiling"]
-size = Vector2(2580, 200)
+size = Vector2(4240, 1400)
 
-[sub_resource type="RectangleShape2D" id="shape_Wall"]
-size = Vector2(140, 3500)
+[sub_resource type="RectangleShape2D" id="shape_WallLeft"]
+size = Vector2(1400, 2600)
+
+[sub_resource type="RectangleShape2D" id="shape_WallRight"]
+size = Vector2(1400, 2600)
+
+[sub_resource type="RectangleShape2D" id="shape_LedgeChimney"]
+size = Vector2(140, 16)
+
+[sub_resource type="RectangleShape2D" id="shape_LedgeTraverse"]
+size = Vector2(160, 16)
+
+[sub_resource type="RectangleShape2D" id="shape_LedgeJumpReset"]
+size = Vector2(140, 16)
+
+[sub_resource type="RectangleShape2D" id="shape_LedgeTinCamp"]
+size = Vector2(366, 18)
+
+[sub_resource type="RectangleShape2D" id="shape_ShelfIron"]
+size = Vector2(994, 30)
+
+[sub_resource type="RectangleShape2D" id="shape_RoofTinCamp"]
+size = Vector2(494, 30)
+
+[sub_resource type="RectangleShape2D" id="shape_LedgeDash"]
+size = Vector2(100, 16)
+
+[sub_resource type="RectangleShape2D" id="shape_LedgeSummit"]
+size = Vector2(680, 18)
 
 [node name="Mine" type="Node2D"]
 
@@ -319,312 +347,594 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Level/Floor"]
-position = Vector2(750.0, 200)
+position = Vector2(720.0, 700.0)
 shape = SubResource("shape_Floor")
 
 [node name="Look" type="Polygon2D" parent="Level/Floor"]
-color = Color(0.3, 0.26, 0.27, 1)
-polygon = PackedVector2Array(-540, 0, 2040, 0, 2040, 400, -540, 400)
+color = Color(0.30, 0.26, 0.27, 1)
+polygon = PackedVector2Array(-1400, 0, 2840, 0, 2840, 1400, -1400, 1400)
 
 [node name="Top" type="Polygon2D" parent="Level/Floor"]
 color = Color(0.5, 0.44, 0.4, 1)
-polygon = PackedVector2Array(-540, 0, 2040, 0, 2040, 6, -540, 6)
+polygon = PackedVector2Array(-1400, 0, 2840, 0, 2840, 5, -1400, 5)
 
 [node name="Ceiling" type="StaticBody2D" parent="Level"]
 collision_layer = 1
 collision_mask = 0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Level/Ceiling"]
-position = Vector2(750.0, -3400)
+position = Vector2(720.0, -3300.0)
 shape = SubResource("shape_Ceiling")
 
 [node name="Look" type="Polygon2D" parent="Level/Ceiling"]
-color = Color(0.3, 0.26, 0.27, 1)
-polygon = PackedVector2Array(-540, -3500, 2040, -3500, 2040, -3300, -540, -3300)
+color = Color(0.30, 0.26, 0.27, 1)
+polygon = PackedVector2Array(-1400, -4000, 2840, -4000, 2840, -2600, -1400, -2600)
 
 [node name="WallLeft" type="StaticBody2D" parent="Level"]
 collision_layer = 1
 collision_mask = 0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Level/WallLeft"]
-position = Vector2(-470.0, -1750.0)
-shape = SubResource("shape_Wall")
+position = Vector2(-700.0, -1300.0)
+shape = SubResource("shape_WallLeft")
 
 [node name="Look" type="Polygon2D" parent="Level/WallLeft"]
-color = Color(0.3, 0.26, 0.27, 1)
-polygon = PackedVector2Array(-540, -3500, -400, -3500, -400, 0, -540, 0)
+color = Color(0.30, 0.26, 0.27, 1)
+polygon = PackedVector2Array(-1400, -2600, 0, -2600, 0, 0, -1400, 0)
 
 [node name="WallRight" type="StaticBody2D" parent="Level"]
 collision_layer = 1
 collision_mask = 0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Level/WallRight"]
-position = Vector2(1970.0, -1750.0)
-shape = SubResource("shape_Wall")
+position = Vector2(2140.0, -1300.0)
+shape = SubResource("shape_WallRight")
 
 [node name="Look" type="Polygon2D" parent="Level/WallRight"]
-color = Color(0.3, 0.26, 0.27, 1)
-polygon = PackedVector2Array(1900, -3500, 2040, -3500, 2040, 0, 1900, 0)
+color = Color(0.30, 0.26, 0.27, 1)
+polygon = PackedVector2Array(1440, -2600, 2840, -2600, 2840, 0, 1440, 0)
+
+[node name="LedgeChimney" type="StaticBody2D" parent="Level"]
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Level/LedgeChimney"]
+position = Vector2(270.0, -692.0)
+shape = SubResource("shape_LedgeChimney")
+one_way_collision = true
+
+[node name="Look" type="Polygon2D" parent="Level/LedgeChimney"]
+color = Color(0.33, 0.29, 0.30, 1)
+polygon = PackedVector2Array(200, -700, 340, -700, 340, -684, 200, -684)
+
+[node name="Top" type="Polygon2D" parent="Level/LedgeChimney"]
+color = Color(0.5, 0.44, 0.4, 1)
+polygon = PackedVector2Array(200, -700, 340, -700, 340, -695, 200, -695)
+
+[node name="LedgeTraverse" type="StaticBody2D" parent="Level"]
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Level/LedgeTraverse"]
+position = Vector2(1320.0, -672.0)
+shape = SubResource("shape_LedgeTraverse")
+one_way_collision = true
+
+[node name="Look" type="Polygon2D" parent="Level/LedgeTraverse"]
+color = Color(0.33, 0.29, 0.30, 1)
+polygon = PackedVector2Array(1240, -680, 1400, -680, 1400, -664, 1240, -664)
+
+[node name="Top" type="Polygon2D" parent="Level/LedgeTraverse"]
+color = Color(0.5, 0.44, 0.4, 1)
+polygon = PackedVector2Array(1240, -680, 1400, -680, 1400, -675, 1240, -675)
+
+[node name="LedgeJumpReset" type="StaticBody2D" parent="Level"]
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Level/LedgeJumpReset"]
+position = Vector2(1370.0, -1012.0)
+shape = SubResource("shape_LedgeJumpReset")
+one_way_collision = true
+
+[node name="Look" type="Polygon2D" parent="Level/LedgeJumpReset"]
+color = Color(0.33, 0.29, 0.30, 1)
+polygon = PackedVector2Array(1300, -1020, 1440, -1020, 1440, -1004, 1300, -1004)
+
+[node name="Top" type="Polygon2D" parent="Level/LedgeJumpReset"]
+color = Color(0.5, 0.44, 0.4, 1)
+polygon = PackedVector2Array(1300, -1020, 1440, -1020, 1440, -1015, 1300, -1015)
+
+[node name="LedgeTinCamp" type="StaticBody2D" parent="Level"]
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Level/LedgeTinCamp"]
+position = Vector2(263.0, -1491.0)
+shape = SubResource("shape_LedgeTinCamp")
+one_way_collision = true
+
+[node name="Look" type="Polygon2D" parent="Level/LedgeTinCamp"]
+color = Color(0.33, 0.29, 0.30, 1)
+polygon = PackedVector2Array(80, -1500, 446, -1500, 446, -1482, 80, -1482)
+
+[node name="Top" type="Polygon2D" parent="Level/LedgeTinCamp"]
+color = Color(0.5, 0.44, 0.4, 1)
+polygon = PackedVector2Array(80, -1500, 446, -1500, 446, -1495, 80, -1495)
+
+[node name="ShelfIron" type="StaticBody2D" parent="Level"]
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Level/ShelfIron"]
+position = Vector2(943.0, -1485.0)
+shape = SubResource("shape_ShelfIron")
+
+[node name="Look" type="Polygon2D" parent="Level/ShelfIron"]
+color = Color(0.33, 0.29, 0.30, 1)
+polygon = PackedVector2Array(446, -1500, 1440, -1500, 1440, -1470, 446, -1470)
+
+[node name="Top" type="Polygon2D" parent="Level/ShelfIron"]
+color = Color(0.5, 0.44, 0.4, 1)
+polygon = PackedVector2Array(446, -1500, 1440, -1500, 1440, -1495, 446, -1495)
+
+[node name="RoofTinCamp" type="StaticBody2D" parent="Level"]
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Level/RoofTinCamp"]
+position = Vector2(247.0, -1735.0)
+shape = SubResource("shape_RoofTinCamp")
+
+[node name="Look" type="Polygon2D" parent="Level/RoofTinCamp"]
+color = Color(0.33, 0.29, 0.30, 1)
+polygon = PackedVector2Array(0, -1750, 494, -1750, 494, -1720, 0, -1720)
+
+[node name="Top" type="Polygon2D" parent="Level/RoofTinCamp"]
+color = Color(0.5, 0.44, 0.4, 1)
+polygon = PackedVector2Array(0, -1750, 494, -1750, 494, -1745, 0, -1745)
+
+[node name="LedgeDash" type="StaticBody2D" parent="Level"]
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Level/LedgeDash"]
+position = Vector2(1390.0, -1752.0)
+shape = SubResource("shape_LedgeDash")
+one_way_collision = true
+
+[node name="Look" type="Polygon2D" parent="Level/LedgeDash"]
+color = Color(0.33, 0.29, 0.30, 1)
+polygon = PackedVector2Array(1340, -1760, 1440, -1760, 1440, -1744, 1340, -1744)
+
+[node name="Top" type="Polygon2D" parent="Level/LedgeDash"]
+color = Color(0.5, 0.44, 0.4, 1)
+polygon = PackedVector2Array(1340, -1760, 1440, -1760, 1440, -1755, 1340, -1755)
+
+[node name="LedgeSummit" type="StaticBody2D" parent="Level"]
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Level/LedgeSummit"]
+position = Vector2(980.0, -2391.0)
+shape = SubResource("shape_LedgeSummit")
+one_way_collision = true
+
+[node name="Look" type="Polygon2D" parent="Level/LedgeSummit"]
+color = Color(0.33, 0.29, 0.30, 1)
+polygon = PackedVector2Array(640, -2400, 1320, -2400, 1320, -2382, 640, -2382)
+
+[node name="Top" type="Polygon2D" parent="Level/LedgeSummit"]
+color = Color(0.5, 0.44, 0.4, 1)
+polygon = PackedVector2Array(640, -2400, 1320, -2400, 1320, -2395, 640, -2395)
 
 [node name="Exit" parent="Level" instance=ExtResource("door")]
-position = Vector2(0, 0)
+position = Vector2(40, 0)
 target_scene = "res://scenes/main.tscn"
 target_spawn = "FromMine"
 label_text = "Forest"
 
-[node name="ExitGlow" type="PointLight2D" parent="Level"]
-position = Vector2(0, -40)
-color = Color(0.6, 0.8, 1, 1)
-script = ExtResource("flicker")
-base_energy = 0.5
-radius = 90.0
-flicker_amount = 0.05
-flicker_speed = 2.0
-
 [node name="FromForest" type="Marker2D" parent="Level" groups=["spawn_points"]]
-position = Vector2(60, -2)
+position = Vector2(140, -2)
 
-[node name="Pickaxe" parent="Level" instance=ExtResource("worlditem")]
-position = Vector2(200, -20)
-item = ExtResource("pickaxe")
-persistent_id = "mine_pickaxe"
+[node name="BaseCamp" type="Area2D" parent="Level"]
+position = Vector2(560, 0)
+script = ExtResource("camp")
+camp_id = "base"
+camp_name = "Base Camp"
+width = 220.0
+light_radius = 330.0
 
-[node name="Ores" type="Node2D" parent="Level"]
+[node name="TinCamp" type="Area2D" parent="Level"]
+position = Vector2(260, -1500)
+script = ExtResource("camp")
+camp_id = "tin"
+camp_name = "Tin Camp"
+width = 220.0
+light_radius = 240.0
 
-[node name="Ore1" parent="Level/Ores" instance=ExtResource("ore")]
-position = Vector2(380, -40)
-rock_color = Color(0.42, 0.4, 0.43, 1)
-vein_color = Color(0.88, 0.52, 0.3, 1)
+[node name="SummitCamp" type="Area2D" parent="Level"]
+position = Vector2(980, -2400)
+script = ExtResource("camp")
+camp_id = "summit"
+camp_name = "Summit Camp (end of slice)"
+width = 240.0
+light_radius = 240.0
+
+[node name="GateIII" type="StaticBody2D" parent="Level"]
+position = Vector2(470, -1500)
+script = ExtResource("gate")
+gate_id = "mine_gate_3"
+tier = 3
+size = Vector2(48, 250)
+
+[node name="JumpReset" type="Area2D" parent="Level"]
+position = Vector2(1380, -1050)
+script = ExtResource("tech")
+tech = "jump_reset"
+
+[node name="Dash" type="Area2D" parent="Level"]
+position = Vector2(1400, -1790)
+script = ExtResource("tech")
+tech = "dash"
+
+[node name="Veins" type="Node2D" parent="Level"]
+
+[node name="Vein1" parent="Level/Veins" instance=ExtResource("ore")]
+position = Vector2(320, -100)
+tier = 1
 ore_item = ExtResource("copper")
-secondary_item = ExtResource("stone")
+rock_color = Color(0.42, 0.40, 0.43, 1)
+vein_color = Color(0.88, 0.52, 0.30, 1)
+radius = 34.0
 
-[node name="Ore2" parent="Level/Ores" instance=ExtResource("ore")]
-position = Vector2(470, -34)
-rock_color = Color(0.42, 0.4, 0.43, 1)
-vein_color = Color(0.88, 0.52, 0.3, 1)
+[node name="Vein2" parent="Level/Veins" instance=ExtResource("ore")]
+position = Vector2(260, -220)
+tier = 1
 ore_item = ExtResource("copper")
-secondary_item = ExtResource("stone")
+rock_color = Color(0.42, 0.40, 0.43, 1)
+vein_color = Color(0.88, 0.52, 0.30, 1)
+radius = 34.0
 
-[node name="Ore3" parent="Level/Ores" instance=ExtResource("ore")]
-position = Vector2(942, -100)
-rock_color = Color(0.42, 0.4, 0.43, 1)
-vein_color = Color(0.88, 0.52, 0.3, 1)
+[node name="Vein3" parent="Level/Veins" instance=ExtResource("ore")]
+position = Vector2(380, -340)
+tier = 1
 ore_item = ExtResource("copper")
-secondary_item = ExtResource("stone")
+rock_color = Color(0.42, 0.40, 0.43, 1)
+vein_color = Color(0.88, 0.52, 0.30, 1)
+radius = 34.0
 
-[node name="Ore4" parent="Level/Ores" instance=ExtResource("ore")]
-position = Vector2(923, -215)
-rock_color = Color(0.42, 0.4, 0.43, 1)
-vein_color = Color(0.88, 0.52, 0.3, 1)
+[node name="Vein4" parent="Level/Veins" instance=ExtResource("ore")]
+position = Vector2(260, -460)
+tier = 1
 ore_item = ExtResource("copper")
-secondary_item = ExtResource("stone")
+rock_color = Color(0.42, 0.40, 0.43, 1)
+vein_color = Color(0.88, 0.52, 0.30, 1)
+radius = 34.0
 
-[node name="Ore5" parent="Level/Ores" instance=ExtResource("ore")]
-position = Vector2(1130, -330)
-rock_color = Color(0.42, 0.4, 0.43, 1)
-vein_color = Color(0.88, 0.52, 0.3, 1)
+[node name="Vein5" parent="Level/Veins" instance=ExtResource("ore")]
+position = Vector2(380, -580)
+tier = 1
 ore_item = ExtResource("copper")
-secondary_item = ExtResource("stone")
+rock_color = Color(0.42, 0.40, 0.43, 1)
+vein_color = Color(0.88, 0.52, 0.30, 1)
+radius = 34.0
 
-[node name="Ore6" parent="Level/Ores" instance=ExtResource("ore")]
-position = Vector2(1090, -445)
-rock_color = Color(0.42, 0.4, 0.43, 1)
-vein_color = Color(0.88, 0.52, 0.3, 1)
+[node name="Vein6" parent="Level/Veins" instance=ExtResource("ore")]
+position = Vector2(720, -100)
+tier = 1
 ore_item = ExtResource("copper")
-secondary_item = ExtResource("stone")
+rock_color = Color(0.42, 0.40, 0.43, 1)
+vein_color = Color(0.88, 0.52, 0.30, 1)
+radius = 34.0
 
-[node name="Ore7" parent="Level/Ores" instance=ExtResource("ore")]
-position = Vector2(1272, -560)
-rock_color = Color(0.42, 0.4, 0.43, 1)
-vein_color = Color(0.88, 0.52, 0.3, 1)
+[node name="Vein7" parent="Level/Veins" instance=ExtResource("ore")]
+position = Vector2(900, -130)
+tier = 1
 ore_item = ExtResource("copper")
-secondary_item = ExtResource("stone")
+rock_color = Color(0.42, 0.40, 0.43, 1)
+vein_color = Color(0.88, 0.52, 0.30, 1)
+radius = 34.0
 
-[node name="Ore8" parent="Level/Ores" instance=ExtResource("ore")]
-position = Vector2(1202, -675)
-rock_color = Color(0.42, 0.4, 0.43, 1)
-vein_color = Color(0.88, 0.52, 0.3, 1)
+[node name="Vein8" parent="Level/Veins" instance=ExtResource("ore")]
+position = Vector2(1080, -160)
+tier = 1
 ore_item = ExtResource("copper")
-secondary_item = ExtResource("stone")
+rock_color = Color(0.42, 0.40, 0.43, 1)
+vein_color = Color(0.88, 0.52, 0.30, 1)
+radius = 34.0
 
-[node name="Ore9" parent="Level/Ores" instance=ExtResource("ore")]
-position = Vector2(1349, -790)
-rock_color = Color(0.42, 0.4, 0.43, 1)
-vein_color = Color(0.88, 0.52, 0.3, 1)
+[node name="Vein9" parent="Level/Veins" instance=ExtResource("ore")]
+position = Vector2(1260, -190)
+tier = 1
 ore_item = ExtResource("copper")
-secondary_item = ExtResource("stone")
+rock_color = Color(0.42, 0.40, 0.43, 1)
+vein_color = Color(0.88, 0.52, 0.30, 1)
+radius = 34.0
 
-[node name="Ore10" parent="Level/Ores" instance=ExtResource("ore")]
-position = Vector2(1254, -905)
-rock_color = Color(0.42, 0.4, 0.43, 1)
-vein_color = Color(0.88, 0.52, 0.3, 1)
+[node name="Vein10" parent="Level/Veins" instance=ExtResource("ore")]
+position = Vector2(1360, -310)
+tier = 1
 ore_item = ExtResource("copper")
-secondary_item = ExtResource("stone")
+rock_color = Color(0.42, 0.40, 0.43, 1)
+vein_color = Color(0.88, 0.52, 0.30, 1)
+radius = 34.0
 
-[node name="Ore11" parent="Level/Ores" instance=ExtResource("ore")]
-position = Vector2(1370, -1020)
-rock_color = Color(0.42, 0.4, 0.43, 1)
-vein_color = Color(0.88, 0.52, 0.3, 1)
+[node name="Vein11" parent="Level/Veins" instance=ExtResource("ore")]
+position = Vector2(1250, -430)
+tier = 1
 ore_item = ExtResource("copper")
-secondary_item = ExtResource("stone")
+rock_color = Color(0.42, 0.40, 0.43, 1)
+vein_color = Color(0.88, 0.52, 0.30, 1)
+radius = 34.0
 
-[node name="Ore12" parent="Level/Ores" instance=ExtResource("ore")]
-position = Vector2(1242, -1135)
-rock_color = Color(0.42, 0.4, 0.43, 1)
-vein_color = Color(0.88, 0.52, 0.3, 1)
+[node name="Vein12" parent="Level/Veins" instance=ExtResource("ore")]
+position = Vector2(1360, -550)
+tier = 1
 ore_item = ExtResource("copper")
-secondary_item = ExtResource("stone")
+rock_color = Color(0.42, 0.40, 0.43, 1)
+vein_color = Color(0.88, 0.52, 0.30, 1)
+radius = 34.0
 
-[node name="Ore13" parent="Level/Ores" instance=ExtResource("ore")]
-position = Vector2(1321, -1250)
-rock_color = Color(0.4, 0.4, 0.42, 1)
-vein_color = Color(0.8, 0.84, 0.82, 1)
+[node name="Vein13" parent="Level/Veins" instance=ExtResource("ore")]
+position = Vector2(560, -150)
+tier = 1
+ore_item = ExtResource("copper")
+rock_color = Color(0.42, 0.40, 0.43, 1)
+vein_color = Color(0.88, 0.52, 0.30, 1)
+radius = 34.0
+
+[node name="Vein14" parent="Level/Veins" instance=ExtResource("ore")]
+position = Vector2(620, -270)
+tier = 1
+ore_item = ExtResource("copper")
+rock_color = Color(0.42, 0.40, 0.43, 1)
+vein_color = Color(0.88, 0.52, 0.30, 1)
+radius = 34.0
+
+[node name="Vein15" parent="Level/Veins" instance=ExtResource("ore")]
+position = Vector2(560, -390)
+tier = 1
+ore_item = ExtResource("copper")
+rock_color = Color(0.42, 0.40, 0.43, 1)
+vein_color = Color(0.88, 0.52, 0.30, 1)
+radius = 34.0
+
+[node name="Vein16" parent="Level/Veins" instance=ExtResource("ore")]
+position = Vector2(330, -800)
+tier = 2
 ore_item = ExtResource("tin")
-secondary_item = ExtResource("stone")
+rock_color = Color(0.32, 0.32, 0.34, 1)
+vein_color = Color(0.80, 0.84, 0.82, 1)
+radius = 34.0
 
-[node name="Ore14" parent="Level/Ores" instance=ExtResource("ore")]
-position = Vector2(1160, -1380)
-rock_color = Color(0.4, 0.4, 0.42, 1)
-vein_color = Color(0.8, 0.84, 0.82, 1)
+[node name="Vein17" parent="Level/Veins" instance=ExtResource("ore")]
+position = Vector2(220, -920)
+tier = 2
 ore_item = ExtResource("tin")
-secondary_item = ExtResource("stone")
+rock_color = Color(0.32, 0.32, 0.34, 1)
+vein_color = Color(0.80, 0.84, 0.82, 1)
+radius = 34.0
 
-[node name="Ore15" parent="Level/Ores" instance=ExtResource("ore")]
-position = Vector2(1198, -1510)
-rock_color = Color(0.4, 0.4, 0.42, 1)
-vein_color = Color(0.8, 0.84, 0.82, 1)
+[node name="Vein18" parent="Level/Veins" instance=ExtResource("ore")]
+position = Vector2(330, -1040)
+tier = 2
 ore_item = ExtResource("tin")
-secondary_item = ExtResource("stone")
+rock_color = Color(0.32, 0.32, 0.34, 1)
+vein_color = Color(0.80, 0.84, 0.82, 1)
+radius = 34.0
 
-[node name="Ore16" parent="Level/Ores" instance=ExtResource("ore")]
-position = Vector2(977, -1640)
-rock_color = Color(0.4, 0.4, 0.42, 1)
-vein_color = Color(0.8, 0.84, 0.82, 1)
+[node name="Vein19" parent="Level/Veins" instance=ExtResource("ore")]
+position = Vector2(220, -1160)
+tier = 2
 ore_item = ExtResource("tin")
-secondary_item = ExtResource("stone")
+rock_color = Color(0.32, 0.32, 0.34, 1)
+vein_color = Color(0.80, 0.84, 0.82, 1)
+radius = 34.0
 
-[node name="Ore17" parent="Level/Ores" instance=ExtResource("ore")]
-position = Vector2(1000, -1770)
-rock_color = Color(0.4, 0.4, 0.42, 1)
-vein_color = Color(0.8, 0.84, 0.82, 1)
+[node name="Vein20" parent="Level/Veins" instance=ExtResource("ore")]
+position = Vector2(330, -1280)
+tier = 2
 ore_item = ExtResource("tin")
-secondary_item = ExtResource("stone")
+rock_color = Color(0.32, 0.32, 0.34, 1)
+vein_color = Color(0.80, 0.84, 0.82, 1)
+radius = 34.0
 
-[node name="Ore18" parent="Level/Ores" instance=ExtResource("ore")]
-position = Vector2(784, -1900)
-rock_color = Color(0.4, 0.4, 0.42, 1)
-vein_color = Color(0.8, 0.84, 0.82, 1)
+[node name="Vein21" parent="Level/Veins" instance=ExtResource("ore")]
+position = Vector2(220, -1400)
+tier = 2
 ore_item = ExtResource("tin")
-secondary_item = ExtResource("stone")
+rock_color = Color(0.32, 0.32, 0.34, 1)
+vein_color = Color(0.80, 0.84, 0.82, 1)
+radius = 34.0
 
-[node name="Ore19" parent="Level/Ores" instance=ExtResource("ore")]
-position = Vector2(797, -2030)
-rock_color = Color(0.4, 0.4, 0.42, 1)
-vein_color = Color(0.8, 0.84, 0.82, 1)
+[node name="Vein22" parent="Level/Veins" instance=ExtResource("ore")]
+position = Vector2(1250, -780)
+tier = 2
 ore_item = ExtResource("tin")
-secondary_item = ExtResource("stone")
+rock_color = Color(0.32, 0.32, 0.34, 1)
+vein_color = Color(0.80, 0.84, 0.82, 1)
+radius = 34.0
 
-[node name="Ore20" parent="Level/Ores" instance=ExtResource("ore")]
-position = Vector2(552, -2160)
-rock_color = Color(0.4, 0.4, 0.42, 1)
-vein_color = Color(0.8, 0.84, 0.82, 1)
+[node name="Vein23" parent="Level/Veins" instance=ExtResource("ore")]
+position = Vector2(1360, -900)
+tier = 2
 ore_item = ExtResource("tin")
-secondary_item = ExtResource("stone")
+rock_color = Color(0.32, 0.32, 0.34, 1)
+vein_color = Color(0.80, 0.84, 0.82, 1)
+radius = 34.0
 
-[node name="Ore21" parent="Level/Ores" instance=ExtResource("ore")]
-position = Vector2(592, -2290)
-rock_color = Color(0.36, 0.36, 0.42, 1)
-vein_color = Color(0.7, 0.78, 0.92, 1)
-ore_item = ExtResource("iron")
-secondary_item = ExtResource("stone")
-depletes_on_hit = true
+[node name="Vein24" parent="Level/Veins" instance=ExtResource("ore")]
+position = Vector2(1180, -980)
+tier = 2
+ore_item = ExtResource("tin")
+rock_color = Color(0.32, 0.32, 0.34, 1)
+vein_color = Color(0.80, 0.84, 0.82, 1)
+radius = 34.0
 
-[node name="Ore22" parent="Level/Ores" instance=ExtResource("ore")]
-position = Vector2(712, -2330)
-rock_color = Color(0.36, 0.36, 0.42, 1)
-vein_color = Color(0.7, 0.78, 0.92, 1)
-ore_item = ExtResource("iron")
-secondary_item = ExtResource("stone")
-depletes_on_hit = true
+[node name="Vein25" parent="Level/Veins" instance=ExtResource("ore")]
+position = Vector2(1000, -1010)
+tier = 2
+ore_item = ExtResource("tin")
+rock_color = Color(0.32, 0.32, 0.34, 1)
+vein_color = Color(0.80, 0.84, 0.82, 1)
+radius = 34.0
 
-[node name="Ore23" parent="Level/Ores" instance=ExtResource("ore")]
-position = Vector2(384, -2415)
-rock_color = Color(0.36, 0.36, 0.42, 1)
-vein_color = Color(0.7, 0.78, 0.92, 1)
-ore_item = ExtResource("iron")
-secondary_item = ExtResource("stone")
-depletes_on_hit = true
+[node name="Vein26" parent="Level/Veins" instance=ExtResource("ore")]
+position = Vector2(820, -1040)
+tier = 2
+ore_item = ExtResource("tin")
+rock_color = Color(0.32, 0.32, 0.34, 1)
+vein_color = Color(0.80, 0.84, 0.82, 1)
+radius = 34.0
 
-[node name="Ore24" parent="Level/Ores" instance=ExtResource("ore")]
-position = Vector2(450, -2540)
-rock_color = Color(0.36, 0.36, 0.42, 1)
-vein_color = Color(0.7, 0.78, 0.92, 1)
-ore_item = ExtResource("iron")
-secondary_item = ExtResource("stone")
-depletes_on_hit = true
+[node name="Vein27" parent="Level/Veins" instance=ExtResource("ore")]
+position = Vector2(640, -1070)
+tier = 2
+ore_item = ExtResource("tin")
+rock_color = Color(0.32, 0.32, 0.34, 1)
+vein_color = Color(0.80, 0.84, 0.82, 1)
+radius = 34.0
 
-[node name="Ore25" parent="Level/Ores" instance=ExtResource("ore")]
-position = Vector2(273, -2665)
-rock_color = Color(0.36, 0.36, 0.42, 1)
-vein_color = Color(0.7, 0.78, 0.92, 1)
-ore_item = ExtResource("iron")
-secondary_item = ExtResource("stone")
-depletes_on_hit = true
+[node name="Vein28" parent="Level/Veins" instance=ExtResource("ore")]
+position = Vector2(500, -1150)
+tier = 2
+ore_item = ExtResource("tin")
+rock_color = Color(0.32, 0.32, 0.34, 1)
+vein_color = Color(0.80, 0.84, 0.82, 1)
+radius = 34.0
 
-[node name="Ore26" parent="Level/Ores" instance=ExtResource("ore")]
-position = Vector2(153, -2705)
-rock_color = Color(0.36, 0.36, 0.42, 1)
-vein_color = Color(0.7, 0.78, 0.92, 1)
+[node name="Vein29" parent="Level/Veins" instance=ExtResource("ore")]
+position = Vector2(700, -1600)
+tier = 3
 ore_item = ExtResource("iron")
-secondary_item = ExtResource("stone")
-depletes_on_hit = true
+rock_color = Color(0.22, 0.22, 0.28, 1)
+vein_color = Color(0.70, 0.78, 0.92, 1)
+radius = 34.0
 
-[node name="Ore27" parent="Level/Ores" instance=ExtResource("ore")]
-position = Vector2(363, -2790)
-rock_color = Color(0.36, 0.36, 0.42, 1)
-vein_color = Color(0.7, 0.78, 0.92, 1)
+[node name="Vein30" parent="Level/Veins" instance=ExtResource("ore")]
+position = Vector2(820, -1720)
+tier = 3
 ore_item = ExtResource("iron")
-secondary_item = ExtResource("stone")
-depletes_on_hit = true
+rock_color = Color(0.22, 0.22, 0.28, 1)
+vein_color = Color(0.70, 0.78, 0.92, 1)
+radius = 34.0
 
-[node name="Ore28" parent="Level/Ores" instance=ExtResource("ore")]
-position = Vector2(223, -2915)
-rock_color = Color(0.36, 0.36, 0.42, 1)
-vein_color = Color(0.7, 0.78, 0.92, 1)
+[node name="Vein31" parent="Level/Veins" instance=ExtResource("ore")]
+position = Vector2(700, -1840)
+tier = 3
 ore_item = ExtResource("iron")
-secondary_item = ExtResource("stone")
-depletes_on_hit = true
+rock_color = Color(0.22, 0.22, 0.28, 1)
+vein_color = Color(0.70, 0.78, 0.92, 1)
+radius = 34.0
 
-[node name="Ore29" parent="Level/Ores" instance=ExtResource("ore")]
-position = Vector2(160, -3010)
-rock_color = Color(0.36, 0.36, 0.42, 1)
-vein_color = Color(0.7, 0.78, 0.92, 1)
+[node name="Vein32" parent="Level/Veins" instance=ExtResource("ore")]
+position = Vector2(820, -1960)
+tier = 3
 ore_item = ExtResource("iron")
-secondary_item = ExtResource("stone")
-depletes_on_hit = true
+rock_color = Color(0.22, 0.22, 0.28, 1)
+vein_color = Color(0.70, 0.78, 0.92, 1)
+radius = 34.0
 
-[node name="Ore30" parent="Level/Ores" instance=ExtResource("ore")]
-position = Vector2(280, -3010)
-rock_color = Color(0.36, 0.36, 0.42, 1)
-vein_color = Color(0.7, 0.78, 0.92, 1)
+[node name="Vein33" parent="Level/Veins" instance=ExtResource("ore")]
+position = Vector2(700, -2080)
+tier = 3
 ore_item = ExtResource("iron")
-secondary_item = ExtResource("stone")
-depletes_on_hit = true
+rock_color = Color(0.22, 0.22, 0.28, 1)
+vein_color = Color(0.70, 0.78, 0.92, 1)
+radius = 34.0
 
-[node name="Ore31" parent="Level/Ores" instance=ExtResource("ore")]
-position = Vector2(400, -3010)
-rock_color = Color(0.36, 0.36, 0.42, 1)
-vein_color = Color(0.7, 0.78, 0.92, 1)
+[node name="Vein34" parent="Level/Veins" instance=ExtResource("ore")]
+position = Vector2(820, -2200)
+tier = 3
 ore_item = ExtResource("iron")
-secondary_item = ExtResource("stone")
-depletes_on_hit = true
+rock_color = Color(0.22, 0.22, 0.28, 1)
+vein_color = Color(0.70, 0.78, 0.92, 1)
+radius = 34.0
+
+[node name="Vein35" parent="Level/Veins" instance=ExtResource("ore")]
+position = Vector2(700, -2320)
+tier = 3
+ore_item = ExtResource("iron")
+rock_color = Color(0.22, 0.22, 0.28, 1)
+vein_color = Color(0.70, 0.78, 0.92, 1)
+radius = 34.0
+
+[node name="Vein36" parent="Level/Veins" instance=ExtResource("ore")]
+position = Vector2(1000, -1600)
+tier = 3
+ore_item = ExtResource("iron")
+rock_color = Color(0.22, 0.22, 0.28, 1)
+vein_color = Color(0.70, 0.78, 0.92, 1)
+radius = 34.0
+
+[node name="Vein37" parent="Level/Veins" instance=ExtResource("ore")]
+position = Vector2(1180, -1640)
+tier = 3
+ore_item = ExtResource("iron")
+rock_color = Color(0.22, 0.22, 0.28, 1)
+vein_color = Color(0.70, 0.78, 0.92, 1)
+radius = 34.0
+
+[node name="Vein38" parent="Level/Veins" instance=ExtResource("ore")]
+position = Vector2(1360, -1680)
+tier = 3
+ore_item = ExtResource("iron")
+rock_color = Color(0.22, 0.22, 0.28, 1)
+vein_color = Color(0.70, 0.78, 0.92, 1)
+radius = 34.0
+
+[node name="Vein39" parent="Level/Veins" instance=ExtResource("ore")]
+position = Vector2(1250, -1800)
+tier = 3
+ore_item = ExtResource("iron")
+rock_color = Color(0.22, 0.22, 0.28, 1)
+vein_color = Color(0.70, 0.78, 0.92, 1)
+radius = 34.0
+
+[node name="Vein40" parent="Level/Veins" instance=ExtResource("ore")]
+position = Vector2(1360, -1920)
+tier = 3
+ore_item = ExtResource("iron")
+rock_color = Color(0.22, 0.22, 0.28, 1)
+vein_color = Color(0.70, 0.78, 0.92, 1)
+radius = 34.0
+
+[node name="Vein41" parent="Level/Veins" instance=ExtResource("ore")]
+position = Vector2(1250, -2040)
+tier = 3
+ore_item = ExtResource("iron")
+rock_color = Color(0.22, 0.22, 0.28, 1)
+vein_color = Color(0.70, 0.78, 0.92, 1)
+radius = 34.0
+
+[node name="Vein42" parent="Level/Veins" instance=ExtResource("ore")]
+position = Vector2(1360, -2160)
+tier = 3
+ore_item = ExtResource("iron")
+rock_color = Color(0.22, 0.22, 0.28, 1)
+vein_color = Color(0.70, 0.78, 0.92, 1)
+radius = 34.0
+
+[node name="Vein43" parent="Level/Veins" instance=ExtResource("ore")]
+position = Vector2(1250, -2280)
+tier = 3
+ore_item = ExtResource("iron")
+rock_color = Color(0.22, 0.22, 0.28, 1)
+vein_color = Color(0.70, 0.78, 0.92, 1)
+radius = 34.0
 
 [node name="Player" parent="." instance=ExtResource("player")]
-position = Vector2(60, -2)
+position = Vector2(140, -2)
+starting_hand_item = ExtResource("pickaxe")
+charge_enabled = false
+bounce_velocity = 600.0
+swing_move_multiplier = 0.7
 
 [node name="Light" type="PointLight2D" parent="Player"]
 position = Vector2(0, -24)
 color = Color(1, 0.85, 0.65, 1)
 script = ExtResource("flicker")
+radius = 95.0
 
 [node name="UI" parent="." instance=ExtResource("ui")]

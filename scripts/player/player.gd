@@ -58,6 +58,9 @@ extends CharacterBody2D
 @export var coyote_time: float = 0.1
 ## If you press jump slightly BEFORE landing, the jump still happens.
 @export var jump_buffer_time: float = 0.12
+## Down + jump on a one-way platform drops you through it. This is how
+## long that platform ignores you (long enough to clear its thickness).
+@export var drop_through_time: float = 0.25
 
 # ======================================================================
 #  ATTACK TUNABLES
@@ -67,6 +70,10 @@ extends CharacterBody2D
 #  "perfect" window (bar flashes gold). Hold longer and power drains away.
 # ======================================================================
 @export_group("Attack: charge")
+## Off = no charging: pressing attack goes straight into the windup
+## (the anticipation pull-back) and every swing is a plain tap.
+## The mine turns this off; the forest keeps it.
+@export var charge_enabled: bool = true
 ## Seconds of holding to fill the bar.
 @export var charge_time: float = 0.75
 ## Seconds the bar stays full = the "perfect release" window.
@@ -147,6 +154,40 @@ extends CharacterBody2D
 @export var pickup_repeat_interval: float = 0.12
 @export var starting_hand_item: ItemData
 
+@export_group("Parachute")
+## Jump held while falling (or a new press in the air) opens it; let go
+## to close it and dive. It drains while open.
+## Fastest you fall with the canopy open.
+@export var glide_fall_speed: float = 75.0
+## How hard opening the canopy brakes a fast fall (px/s per second).
+## High on purpose: from full fall speed (900) it catches you in ~0.15s.
+@export var chute_brake: float = 6000.0
+## Horizontal max speed multiplier while gliding. Below 1 = you drift
+## slower sideways under the canopy, so it's a "come down safely" tool.
+@export var glide_speed_multiplier: float = 0.7
+## Landing with the canopy open never plops you, however far you fell.
+@export var chute_prevents_plop: bool = true
+## Fraction of a full canopy refilled by each vein that yields ore.
+@export_range(0.0, 1.0) var chute_refill_per_vein: float = 0.18
+
+@export_group("Plop (falling)")
+## A drop taller than this (px) is a hard landing: you plop flat, and some
+## of the ore lying around that you haven't collected yet is destroyed.
+## The first section of the tower is lower than this, so falls there are safe.
+@export var hard_fall_height: float = 430.0
+## Share of uncollected ore destroyed by a hard landing: at hard_fall_height,
+## and at 3x that height or more.
+@export_range(0.0, 1.0) var hard_fall_loss_min: float = 0.25
+@export_range(0.0, 1.0) var hard_fall_loss_max: float = 0.6
+## Lying flat after a plop for at least this long; then any move gets you up.
+@export var plop_min_time: float = 0.45
+
+@export_group("Movement tech")
+## Jump reset: a bounce gives you back one air jump (found in the tower).
+## Dash: a quick horizontal burst, once per airtime, refilled by a bounce.
+@export var dash_speed: float = 620.0
+@export var dash_time: float = 0.14
+
 @export_group("Misc")
 ## Falling below this Y respawns you.
 @export var kill_y: float = 1500.0
@@ -194,6 +235,23 @@ var _pickup_cooldown := 0.0
 var _incoming := {}            # ItemData -> amount currently flying to us
 var _spawn_point := Vector2.ZERO
 
+# tower movement state
+var chute: float = 0.0             # seconds of glide left
+var _chute_armed := false          # jump re-pressed in the air and still held
+var _chute_open := false
+## Read by the UI (ChuteGauge).
+var chute_open: bool:
+	get: return _chute_open
+var _chute_empty_warned := false
+var _fall_peak_y := 0.0            # highest point since you last stood/braked
+var _plopped := false
+var _plop_timer := 0.0
+var _air_jumps := 0
+var _dash_ready := true
+var _dash_timer := 0.0
+var _dash_dir := 1.0
+var _canopy: Polygon2D
+
 # Tool rotation keyframes, in degrees. 0 = handle pointing straight down,
 # angles go clockwise, so 270 = pointing forward, 180 = straight up.
 # Charging goes REST -> forward -> up (bigger number to smaller), windup pulls
@@ -217,6 +275,19 @@ func _ready() -> void:
 	GameState.starting_items_given = true
 	_move_to_spawn_point()
 	_tool_angle = TOOL_REST
+	chute = GameState.chute_capacity
+	_fall_peak_y = global_position.y
+	_build_chute_visuals()
+	GameState.progress_changed.connect(_apply_progress)
+	_apply_progress()
+
+
+## Light radius (and anything else that follows upgrades).
+func _apply_progress() -> void:
+	var light := get_node_or_null("Light")
+	if light and light.has_method("set_radius"):
+		light.set_radius(GameState.light_radius())
+	chute = minf(chute, GameState.chute_capacity)
 
 
 ## After a scene change, appear at the Marker2D GameState asked for.
@@ -238,6 +309,31 @@ func _physics_process(delta: float) -> void:
 	var input_x := Input.get_axis("move_left", "move_right")
 	var on_floor := is_on_floor()
 
+	# ------------------------------------------- plopped: lying flat
+	if _plopped:
+		_update_plopped(delta, input_x)
+		return
+
+	# ------------------------------------------- dash
+	if Input.is_action_just_pressed("dash") and GameState.has_dash and _dash_ready and attack_state == AttackState.NONE:
+		_dash_ready = false
+		_dash_timer = dash_time
+		_dash_dir = signf(input_x) if input_x != 0.0 else facing
+		_chute_armed = false
+		visual.scale = Vector2(1.4, 0.75)
+		FX.shake(0.05)
+	if _dash_timer > 0.0:
+		_dash_timer -= delta
+		velocity = Vector2(_dash_dir * dash_speed, 0.0)
+		if _dash_timer <= 0.0:
+			velocity.x = _dash_dir * max_speed
+		move_and_slide()
+		_fall_peak_y = global_position.y
+		_was_on_floor = is_on_floor()
+		_update_attack(delta)
+		_update_visuals(delta)
+		return
+
 	# ---------------------------------------------------- 2. timers
 	# Coyote: refill while grounded, count down in the air.
 	if on_floor:
@@ -258,6 +354,8 @@ func _physics_process(delta: float) -> void:
 			speed_mult = charge_move_multiplier
 		AttackState.WINDUP, AttackState.RECOVERY:
 			speed_mult = swing_move_multiplier
+	if _chute_open:
+		speed_mult *= glide_speed_multiplier
 	var target_speed := input_x * max_speed * speed_mult
 
 	# Pick which acceleration applies right now.
@@ -293,8 +391,19 @@ func _physics_process(delta: float) -> void:
 			else:
 				velocity.y = fall_cap
 
-	if _jump_buffer_timer > 0.0 and _coyote_timer > 0.0:
+	if _jump_buffer_timer > 0.0 and on_floor and Input.is_action_pressed("move_down") and _try_drop_through():
+		pass   # down + jump on a one-way platform = drop through it
+	elif _jump_buffer_timer > 0.0 and _coyote_timer > 0.0:
 		_do_jump()
+	elif Input.is_action_just_pressed("jump") and not on_floor:
+		if _air_jumps > 0:
+			# jump reset (earned by a bounce) = a mid-air jump
+			_air_jumps -= 1
+			_do_jump()
+		else:
+			_chute_armed = true
+
+	_update_chute(delta, on_floor)
 
 	# Variable jump height: let go early = shorter jump.
 	if velocity.y >= 0.0:
@@ -310,6 +419,11 @@ func _physics_process(delta: float) -> void:
 	if on_floor and not _was_on_floor:
 		_on_landed(fall_speed_before)
 	_was_on_floor = on_floor
+	if _plopped:
+		return
+	# Track where the current fall started (for hard landings).
+	if on_floor or velocity.y <= 0.0 or (_chute_open and velocity.y <= glide_fall_speed + 30.0):
+		_fall_peak_y = global_position.y
 
 	# Facing follows input, but is locked during a swing (commitment!).
 	if input_x != 0.0 and attack_state in [AttackState.NONE, AttackState.CHARGING]:
@@ -325,6 +439,7 @@ func _physics_process(delta: float) -> void:
 	if global_position.y > kill_y:
 		global_position = _spawn_point
 		velocity = Vector2.ZERO
+		_fall_peak_y = global_position.y
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -343,13 +458,162 @@ func _do_jump() -> void:
 	visual.scale = jump_stretch
 
 
+## Down + jump while standing on a one-way platform: fall through it.
+## We ignore that one body for a moment (not the whole layer, so a
+## platform right below still catches you). Returns false on solid ground.
+func _try_drop_through() -> bool:
+	for i in get_slide_collision_count():
+		var c := get_slide_collision(i)
+		if c.get_normal().y > -0.7:
+			continue   # not the floor under us
+		var shape := c.get_collider_shape() as CollisionShape2D
+		var body := c.get_collider() as PhysicsBody2D
+		if shape == null or body == null or not shape.one_way_collision:
+			continue
+		_jump_buffer_timer = 0.0
+		_coyote_timer = 0.0
+		add_collision_exception_with(body)
+		global_position.y += 2.0
+		velocity.y = maxf(velocity.y, 60.0)
+		visual.scale = Vector2(0.9, 1.15)
+		get_tree().create_timer(drop_through_time).timeout.connect(_end_drop_through.bind(body))
+		return true
+	return false
+
+
+func _end_drop_through(body: PhysicsBody2D) -> void:
+	if is_instance_valid(body):
+		remove_collision_exception_with(body)
+
+
 func _on_landed(impact_speed: float) -> void:
 	_bouncing = false
+	_air_jumps = 0
+	_dash_ready = true
+	_chute_armed = false
+	# Touching the floor closes the set: combo resets, veins recharge.
+	Combo.close_set()
+	var drop := global_position.y - _fall_peak_y
+	if drop >= hard_fall_height and not (chute_prevents_plop and _chute_open):
+		_plop(drop)
+		return
 	# Squash more on harder landings.
 	var t := clampf(impact_speed / max_fall_speed, 0.0, 1.0)
 	visual.scale = Vector2.ONE.lerp(land_squash, 0.35 + 0.65 * t)
 	if t > 0.8:
 		FX.shake(0.12)
+
+
+# ======================================================================
+#  PARACHUTE
+# ======================================================================
+func _update_chute(delta: float, on_floor: bool) -> void:
+	if not Input.is_action_pressed("jump"):
+		_chute_armed = false
+	elif not on_floor and velocity.y > 0.0:
+		# Holding jump while FALLING opens it too (not only a fresh press),
+		# so holding through the top of a jump catches you straight away.
+		_chute_armed = true
+	var want := _chute_armed and GameState.has_parachute and not on_floor and velocity.y > -40.0
+	if want and chute <= 0.0:
+		if not _chute_empty_warned:
+			_chute_empty_warned = true
+			FX.popup_text(global_position + Vector2(0, -80), "chute empty!", Color(1, 0.5, 0.4), 16)
+		want = false
+	if want and not _chute_open:
+		visual.scale = Vector2(0.85, 1.2)   # little tug as it catches air
+	_chute_open = want
+	if _chute_open:
+		chute = maxf(0.0, chute - delta)
+		# brake toward the glide speed (a late open still catches you)
+		if velocity.y > glide_fall_speed:
+			velocity.y = maxf(glide_fall_speed, velocity.y - chute_brake * delta)
+
+
+func refill_chute() -> void:
+	chute = GameState.chute_capacity
+	_chute_empty_warned = false
+
+
+## A vein gave ore: top up the canopy a little.
+func on_vein_yield() -> void:
+	if GameState.has_parachute:
+		chute = minf(GameState.chute_capacity, chute + GameState.chute_capacity * chute_refill_per_vein)
+		_chute_empty_warned = false
+
+
+# ======================================================================
+#  PLOP (Jump King style: no death, you just lose the height)
+# ======================================================================
+func _plop(drop: float) -> void:
+	_plopped = true
+	_plop_timer = plop_min_time
+	_chute_open = false
+	attack_state = AttackState.NONE
+	velocity = Vector2.ZERO
+	visual.scale = Vector2(1.6, 0.4)
+	FX.shake(0.45)
+	FX.popup_text(global_position + Vector2(0, -60), "PLOP", Color(1, 0.8, 0.6), 26)
+	# Destroy some of the ore lying around that you haven't collected yet.
+	var t := clampf((drop - hard_fall_height) / (hard_fall_height * 2.0), 0.0, 1.0)
+	var loss := lerpf(hard_fall_loss_min, hard_fall_loss_max, t)
+	var lost := 0
+	for wi in get_tree().get_nodes_in_group("trip_ore"):
+		if wi is WorldItem and not wi.is_vacuuming() and randf() < loss:
+			lost += wi.amount
+			_poof(wi)
+	if lost > 0:
+		FX.popup_text(global_position + Vector2(0, -90), "-%d ore shattered" % lost, Color(1, 0.45, 0.4), 18)
+
+
+func _poof(wi: WorldItem) -> void:
+	wi.remove_from_group("trip_ore")
+	wi.collision_layer = 0
+	var tw := wi.create_tween()
+	tw.tween_property(wi, "scale", Vector2(1.6, 1.6), 0.08)
+	tw.tween_property(wi, "scale", Vector2.ZERO, 0.15)
+	tw.parallel().tween_property(wi, "modulate", Color(1, 0.3, 0.3, 0), 0.15)
+	tw.tween_callback(wi.queue_free)
+
+
+func _update_plopped(delta: float, input_x: float) -> void:
+	_plop_timer -= delta
+	velocity.x = 0.0
+	velocity.y = minf(velocity.y + gravity * delta, max_fall_speed)
+	move_and_slide()
+	visual.scale = visual.scale.lerp(Vector2(1.5, 0.45), 1.0 - exp(-20.0 * delta))
+	charge_bar.visible = false
+	_update_chute_visuals()
+	if _plop_timer <= 0.0 and (input_x != 0.0 or Input.is_action_just_pressed("jump") or Input.is_action_just_pressed("attack")):
+		_plopped = false
+		_fall_peak_y = global_position.y
+		_was_on_floor = is_on_floor()
+		visual.scale = Vector2(0.8, 1.25)   # spring back up
+
+
+func _build_chute_visuals() -> void:
+	_canopy = Polygon2D.new()
+	var pts := PackedVector2Array()
+	for i in 13:
+		var a := PI + PI * i / 12.0
+		pts.append(Vector2(cos(a) * 34.0, -78.0 + sin(a) * 16.0))
+	pts.append(Vector2(30, -74))
+	pts.append(Vector2(-30, -74))
+	_canopy.polygon = pts
+	_canopy.color = Color(0.95, 0.55, 0.3)
+	_canopy.visible = false
+	for x in [-28.0, 0.0, 28.0]:
+		var line := Line2D.new()
+		line.width = 1.0
+		line.default_color = Color(0.9, 0.85, 0.75)
+		line.points = PackedVector2Array([Vector2(x, -76), Vector2(0, -36)])
+		_canopy.add_child(line)
+	add_child(_canopy)
+
+
+func _update_chute_visuals() -> void:
+	# (the charge left is shown by the ChuteGauge in the top-left UI)
+	_canopy.visible = _chute_open
 
 
 # ======================================================================
@@ -363,24 +627,24 @@ func _update_attack(delta: float) -> void:
 	match attack_state:
 		AttackState.NONE:
 			# Can't attack while your boomerang is still out.
-			if Input.is_action_just_pressed("attack") and not is_instance_valid(_boomerang):
-				attack_state = AttackState.CHARGING
+			# (no swing when the click was on a UI button, e.g. the craft menu)
+			if Input.is_action_just_pressed("attack") and not is_instance_valid(_boomerang) \
+					and get_viewport().gui_get_hovered_control() == null:
 				_charge_timer = 0.0
+				if charge_enabled:
+					attack_state = AttackState.CHARGING
+				else:
+					# No charge: straight into the anticipation pull-back.
+					_start_windup(0.0, false)
 
 		AttackState.CHARGING:
 			_charge_timer += delta * (1.0 if is_on_floor() else air_charge_speed_multiplier)
 			if not Input.is_action_pressed("attack"):
 				# Released: lock in the power, start the windup pause.
 				if _charge_timer < tap_threshold:
-					_release_power = 0.0
-					_release_perfect = false
+					_start_windup(0.0, false)
 				else:
-					_release_power = get_charge_power()
-					_release_perfect = is_in_perfect_window()
-				attack_state = AttackState.WINDUP
-				_attack_timer = windup_time + windup_extra_at_full_charge * _release_power
-				if inventory.hand:
-					_attack_timer += inventory.hand.windup_bonus
+					_start_windup(get_charge_power(), is_in_perfect_window())
 
 		AttackState.WINDUP:
 			_attack_timer -= delta
@@ -400,6 +664,16 @@ func _update_attack(delta: float) -> void:
 			_attack_timer -= delta
 			if _attack_timer <= 0.0:
 				attack_state = AttackState.NONE
+
+
+## Locks in the swing's power and starts the windup pause (the anticipation).
+func _start_windup(power: float, perfect: bool) -> void:
+	_release_power = power
+	_release_perfect = perfect
+	attack_state = AttackState.WINDUP
+	_attack_timer = windup_time + windup_extra_at_full_charge * power
+	if inventory.hand:
+		_attack_timer += inventory.hand.windup_bonus
 
 
 ## Charge power right now, 0..1. Rises, holds at 1 (perfect window), drains.
@@ -441,11 +715,20 @@ func _perform_hit() -> void:
 	# Air hit = bounce! Stronger (more charged) hits bounce higher.
 	_bounced_this_swing = false
 	if bounce_enabled and not targets.is_empty() and not is_on_floor():
+		# A vein/gate your pick can't handle yet gives a weak bounce.
+		var factor := 1.0
+		if targets[0].has_method("get_bounce_factor"):
+			factor = targets[0].get_bounce_factor(tool.tool_type if tool else &"")
 		_bounced_this_swing = true
 		_bouncing = true
-		velocity.y = -(bounce_velocity + bounce_charge_bonus * _release_power)
+		velocity.y = -(bounce_velocity + bounce_charge_bonus * _release_power) * factor
 		_jump_rising = false
-		visual.scale = jump_stretch
+		_chute_armed = false
+		visual.scale = jump_stretch if factor >= 1.0 else Vector2(1.1, 0.95)
+		# movement tech refills on a bounce
+		if GameState.has_jump_reset:
+			_air_jumps = 1
+		_dash_ready = true
 
 	# 2) Hit them one after another: the closest NOW, the next one
 	#    `stagger` seconds later, and so on. That delay is what makes a
@@ -697,6 +980,8 @@ func _update_visuals(delta: float) -> void:
 			speed = 7.0
 	_tool_angle = lerpf(_tool_angle, target, 1.0 - exp(-speed * delta))
 	tool_pivot.rotation_degrees = _tool_angle
+
+	_update_chute_visuals()
 
 	# Charge bar over the head.
 	if attack_state == AttackState.CHARGING and _charge_timer >= tap_threshold:

@@ -50,6 +50,23 @@ const GRADES := [
 	{"level": 20, "word": "WHAT ARE YOU DOING?!?!", "size": 76, "wave": 72, "rainbow": true, "shake": 16, "pop": 3.0},
 ]
 
+## ---- SETS (the tower's combo) -------------------------------------------
+## A SET is every hit from leaving the floor until you touch it again.
+## Each vein yields ore only ONCE per set: hitting it again still bounces you
+## (veins are stairs) but gives no ore and no combo. Touching the floor
+## closes the set: the combo resets and every vein recharges.
+## The combo = how many NEW veins this set hit; it multiplies the ore.
+signal set_closed
+
+## Ore multiplier gained per new vein after the first (0.2 = x1.2, x1.4...).
+@export var multiplier_per_vein: float = 0.2
+## New veins needed for one grade level (Nice, Good!...).
+@export var veins_per_level: int = 2
+
+var set_veins: int = 0
+var set_ore: int = 0
+var _used_veins := {}
+
 var hits: int = 0
 var fells: int = 0
 var _timer := 0.0
@@ -87,12 +104,55 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if hits == 0 and fells == 0:
 		return
+	# A set never times out: only touching the floor ends it.
+	if set_veins > 0:
+		return
 	_timer -= delta
 	if _timer <= 0.0:
 		hits = 0
 		fells = 0
 		_shown_level = 0
 		_tier = -1
+
+
+## Has this vein already given ore during the current set?
+func is_vein_used(vein: Object) -> bool:
+	return _used_veins.has(vein.get_instance_id())
+
+
+## Call when a vein yields ore. Returns false (and changes nothing) if the
+## vein was already used this set.
+func register_vein(vein: Object) -> bool:
+	if is_vein_used(vein):
+		return false
+	_used_veins[vein.get_instance_id()] = true
+	set_veins += 1
+	_timer = combo_window
+	_check_level()
+	return true
+
+
+## Ore multiplier for the NEXT hit right now (1.0 when nothing is chained).
+func multiplier() -> float:
+	return 1.0 + multiplier_per_vein * maxf(0.0, set_veins - 1)
+
+
+func add_set_ore(amount: int) -> void:
+	set_ore += amount
+
+
+## The player touched the floor. Ends the set and recharges every vein.
+func close_set() -> void:
+	if _used_veins.is_empty() and set_veins == 0:
+		return
+	_used_veins.clear()
+	set_veins = 0
+	set_ore = 0
+	if fells == 0:
+		hits = 0
+		_shown_level = 0
+		_tier = -1
+	set_closed.emit()
 
 
 ## Call on every hit on a resource node (tree, ore).
@@ -110,7 +170,7 @@ func register_fell() -> void:
 
 
 func level() -> int:
-	return fells + hits / hits_per_level  # integer division on purpose
+	return fells + hits / hits_per_level + set_veins / veins_per_level  # integer division on purpose
 
 
 func _check_level() -> void:
@@ -141,7 +201,9 @@ func _show(lv: int) -> void:
 	if g.shake > 0:
 		text = "[shake rate=20.0 level=%d]%s[/shake]" % [g.shake, text]
 	var detail: String
-	if fells > 0:
+	if set_veins > 0:
+		detail = "%d veins  -  x%.1f ore" % [set_veins, multiplier()]
+	elif fells > 0:
 		detail = "%d tree%s  -  %d hits" % [fells, "s" if fells > 1 else "", hits]
 	else:
 		detail = "%d hits" % hits

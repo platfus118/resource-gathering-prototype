@@ -38,7 +38,17 @@ func _ready() -> void:
 	_t = randf() * 10.0
 
 
+## Grow/shrink the light smoothly (light upgrades).
+func set_radius(r: float) -> void:
+	if not is_inside_tree():
+		radius = r
+		return
+	var t := create_tween()
+	t.tween_property(self, "radius", r, 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
 func _process(delta: float) -> void:
+	texture_scale = radius * 2.0 / 256.0
 	_t += delta * flicker_speed
 	# Two sine waves at odd ratios = irregular, flame-like wobble.
 	var wobble := sin(_t) * 0.6 + sin(_t * 2.37 + 1.3) * 0.4

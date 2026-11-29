@@ -11,7 +11,7 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	var s := "Move: A/D   Jump: Space (in air: hold to glide)   Attack: X / Left clickPick up: Z (hold)\n"
+	var s := "Move: A/D   Jump: Space (in air: hold to glide, on a ledge: S/Down + jump drops through)   Attack: X / Left clickPick up: Z (hold)\n"
 	s += "Hit a vein in mid-air to pogo up. Each vein gives ore ONCE per set; touching the floor ends the set.\n"
 	s += "Camp: Up/W to craft.   Inventory: Tab   Restart: R   F11 fullscreen"
 	if GameState.has_dash:

@@ -58,6 +58,9 @@ extends CharacterBody2D
 @export var coyote_time: float = 0.1
 ## If you press jump slightly BEFORE landing, the jump still happens.
 @export var jump_buffer_time: float = 0.12
+## Down + jump on a one-way platform drops you through it. This is how
+## long that platform ignores you (long enough to clear its thickness).
+@export var drop_through_time: float = 0.25
 
 # ======================================================================
 #  ATTACK TUNABLES
@@ -384,7 +387,9 @@ func _physics_process(delta: float) -> void:
 			else:
 				velocity.y = fall_cap
 
-	if _jump_buffer_timer > 0.0 and _coyote_timer > 0.0:
+	if _jump_buffer_timer > 0.0 and on_floor and Input.is_action_pressed("move_down") and _try_drop_through():
+		pass   # down + jump on a one-way platform = drop through it
+	elif _jump_buffer_timer > 0.0 and _coyote_timer > 0.0:
 		_do_jump()
 	elif Input.is_action_just_pressed("jump") and not on_floor:
 		if _air_jumps > 0:
@@ -447,6 +452,34 @@ func _do_jump() -> void:
 	_jump_buffer_timer = 0.0
 	_coyote_timer = 0.0   # can't double-jump off coyote time
 	visual.scale = jump_stretch
+
+
+## Down + jump while standing on a one-way platform: fall through it.
+## We ignore that one body for a moment (not the whole layer, so a
+## platform right below still catches you). Returns false on solid ground.
+func _try_drop_through() -> bool:
+	for i in get_slide_collision_count():
+		var c := get_slide_collision(i)
+		if c.get_normal().y > -0.7:
+			continue   # not the floor under us
+		var shape := c.get_collider_shape() as CollisionShape2D
+		var body := c.get_collider() as PhysicsBody2D
+		if shape == null or body == null or not shape.one_way_collision:
+			continue
+		_jump_buffer_timer = 0.0
+		_coyote_timer = 0.0
+		add_collision_exception_with(body)
+		global_position.y += 2.0
+		velocity.y = maxf(velocity.y, 60.0)
+		visual.scale = Vector2(0.9, 1.15)
+		get_tree().create_timer(drop_through_time).timeout.connect(_end_drop_through.bind(body))
+		return true
+	return false
+
+
+func _end_drop_through(body: PhysicsBody2D) -> void:
+	if is_instance_valid(body):
+		remove_collision_exception_with(body)
 
 
 func _on_landed(impact_speed: float) -> void:

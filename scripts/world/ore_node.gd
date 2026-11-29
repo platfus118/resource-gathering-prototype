@@ -58,6 +58,14 @@ var _lock_label: Label
 func _ready() -> void:
 	# Color the placeholder from the exports, so each ore type is just a
 	# different set of Inspector values on the same scene.
+	# Size: the placeholder art and circle are drawn at radius 24.
+	if not is_equal_approx(radius, 24.0):
+		var k := radius / 24.0
+		for c in visual.get_children():
+			c.scale = Vector2.ONE * k
+		var cs := $CollisionShape2D as CollisionShape2D
+		cs.shape = cs.shape.duplicate()
+		(cs.shape as CircleShape2D).radius = radius
 	$Visual/Rock.color = rock_color
 	for v in $Visual/Veins.get_children():
 		v.color = vein_color

@@ -689,6 +689,8 @@ vein_color = Color(0.70, 0.78, 0.92, 1)
 [node name="Player" parent="." instance=ExtResource("player")]
 position = Vector2(140, -2)
 starting_hand_item = ExtResource("pickaxe")
+charge_enabled = false
+bounce_velocity = 600.0
 
 [node name="Light" type="PointLight2D" parent="Player"]
 position = Vector2(0, -24)

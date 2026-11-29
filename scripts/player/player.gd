@@ -67,6 +67,10 @@ extends CharacterBody2D
 #  "perfect" window (bar flashes gold). Hold longer and power drains away.
 # ======================================================================
 @export_group("Attack: charge")
+## Off = no charging: pressing attack goes straight into the windup
+## (the anticipation pull-back) and every swing is a plain tap.
+## The mine turns this off; the forest keeps it.
+@export var charge_enabled: bool = true
 ## Seconds of holding to fill the bar.
 @export var charge_time: float = 0.75
 ## Seconds the bar stays full = the "perfect release" window.
@@ -598,23 +602,21 @@ func _update_attack(delta: float) -> void:
 		AttackState.NONE:
 			# Can't attack while your boomerang is still out.
 			if Input.is_action_just_pressed("attack") and not is_instance_valid(_boomerang):
-				attack_state = AttackState.CHARGING
 				_charge_timer = 0.0
+				if charge_enabled:
+					attack_state = AttackState.CHARGING
+				else:
+					# No charge: straight into the anticipation pull-back.
+					_start_windup(0.0, false)
 
 		AttackState.CHARGING:
 			_charge_timer += delta * (1.0 if is_on_floor() else air_charge_speed_multiplier)
 			if not Input.is_action_pressed("attack"):
 				# Released: lock in the power, start the windup pause.
 				if _charge_timer < tap_threshold:
-					_release_power = 0.0
-					_release_perfect = false
+					_start_windup(0.0, false)
 				else:
-					_release_power = get_charge_power()
-					_release_perfect = is_in_perfect_window()
-				attack_state = AttackState.WINDUP
-				_attack_timer = windup_time + windup_extra_at_full_charge * _release_power
-				if inventory.hand:
-					_attack_timer += inventory.hand.windup_bonus
+					_start_windup(get_charge_power(), is_in_perfect_window())
 
 		AttackState.WINDUP:
 			_attack_timer -= delta
@@ -634,6 +636,16 @@ func _update_attack(delta: float) -> void:
 			_attack_timer -= delta
 			if _attack_timer <= 0.0:
 				attack_state = AttackState.NONE
+
+
+## Locks in the swing's power and starts the windup pause (the anticipation).
+func _start_windup(power: float, perfect: bool) -> void:
+	_release_power = power
+	_release_perfect = perfect
+	attack_state = AttackState.WINDUP
+	_attack_timer = windup_time + windup_extra_at_full_charge * power
+	if inventory.hand:
+		_attack_timer += inventory.hand.windup_bonus
 
 
 ## Charge power right now, 0..1. Rises, holds at 1 (perfect window), drains.

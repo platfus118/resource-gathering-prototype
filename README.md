@@ -9,6 +9,13 @@ you can swap in sprites later without touching gameplay code.
 F5 now starts in the mine, which is rebuilt as a short handcrafted tower
 (the forest is untouched, through the door at the bottom).
 
+* **No charging in the mine:** attack is a single press. The swing still
+  has its windup (the tool pulls back for `windup_time`, 0.16s) as
+  anticipation. Every hit is a tap, so bounce height comes from
+  `bounce_velocity` alone (600 in the mine instead of 480). The combo
+  multiplier is what scales ore yield. It's controlled by the player's
+  `charge_enabled` export, which is off on the mine's Player and still on
+  in the forest.
 * **Sets:** a set runs from leaving the floor until you touch it again.
   Each vein gives ore ONCE per set (spent veins go dim but still bounce you).
   Every new vein raises the ore multiplier (+0.2 each). Touching the floor

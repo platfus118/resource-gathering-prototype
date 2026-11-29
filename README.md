@@ -54,7 +54,7 @@ Open the project in Godot 4.7, press **F5** (main scene is `scenes/main.tscn`).
 | Move | A / D or Left / Right |
 | Jump (hold for higher) | Space or C |
 | Interact (furnace) | E, W or Up |
-| Attack: tap, or **hold to charge** | X or J |
+| Attack: tap, or **hold to charge** (no charge in the mine) | X, J or left click |
 | Pick up (hold to vacuum several) | Z or K |
 | Toggle inventory | Tab or I |
 | Restart level | R |

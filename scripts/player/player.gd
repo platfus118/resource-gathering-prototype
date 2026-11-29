@@ -601,7 +601,9 @@ func _update_attack(delta: float) -> void:
 	match attack_state:
 		AttackState.NONE:
 			# Can't attack while your boomerang is still out.
-			if Input.is_action_just_pressed("attack") and not is_instance_valid(_boomerang):
+			# (no swing when the click was on a UI button, e.g. the craft menu)
+			if Input.is_action_just_pressed("attack") and not is_instance_valid(_boomerang) \
+					and get_viewport().gui_get_hovered_control() == null:
 				_charge_timer = 0.0
 				if charge_enabled:
 					attack_state = AttackState.CHARGING

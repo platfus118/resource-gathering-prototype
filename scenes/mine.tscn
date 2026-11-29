@@ -691,6 +691,7 @@ position = Vector2(140, -2)
 starting_hand_item = ExtResource("pickaxe")
 charge_enabled = false
 bounce_velocity = 600.0
+swing_move_multiplier = 0.7
 
 [node name="Light" type="PointLight2D" parent="Player"]
 position = Vector2(0, -24)

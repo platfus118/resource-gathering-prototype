@@ -15,7 +15,8 @@ F5 now starts in the mine, which is rebuilt as a short handcrafted tower
   `bounce_velocity` alone (600 in the mine instead of 480). The combo
   multiplier is what scales ore yield. It's controlled by the player's
   `charge_enabled` export, which is off on the mine's Player and still on
-  in the forest.
+  in the forest. Swinging also slows you less in the mine
+  (`swing_move_multiplier` 0.7 instead of 0.3).
 * **Sets:** a set runs from leaving the floor until you touch it again.
   Each vein gives ore ONCE per set (spent veins go dim but still bounce you).
   Every new vein raises the ore multiplier (+0.2 each). Touching the floor

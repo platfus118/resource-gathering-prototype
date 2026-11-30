@@ -5,6 +5,88 @@ trees that fall with physics, items you vacuum up, and a RuneScape-style
 inventory with a hand slot. All art is placeholder shapes (Polygon2D), so
 you can swap in sprites later without touching gameplay code.
 
+## Test level + level editor (F5 starts here now)
+`scenes/test_level.tscn` is the main scene: a test course for the core
+mechanics, with every ability switched on from the start (no skill tree,
+no darkness). Tal's mine is untouched (`scenes/mine.tscn`, F6 on it).
+
+**Controls in the test level**
+
+| Action | Keys |
+|---|---|
+| Jump / parachute (hold in the air) | Space (C is no longer jump) |
+| Pick swing (pogo off things in the air) | X, J or left click |
+| **Secondary shot** (1s cooldown, never runs out) | **C**. Hold **Up/W** to fire straight up |
+| Dash | Shift / L |
+| Drop through a wooden platform | Down + Jump |
+| **Tuning panel** | **F3** |
+
+**Player feel: `tuning/default.tres`.** Every movement number (run, air,
+jump, coyote, apex, glide, dash, swing, pogo, shot, flinch) lives in one
+`MovementTuning` resource. The Player in the test level points at it
+(Inspector > Tuning). Why a resource: it's a file, so you can duplicate it
+into presets (floaty.tres, snappy.tres...) and swap them by dragging.
+Press **F3** while playing: sliders for every value, applied instantly.
+**Save** writes them back to the .tres, **Save as** makes a new preset
+in `tuning/`, **Revert** throws away unsaved changes. A Player with no
+tuning file (Tal's mine) just uses its own Inspector values.
+
+**Damage = flinch.** Spikes and enemies call `Player.take_damage()`: you lose
+almost all momentum, can't steer for `flinch_time` (0.4s), then blink
+(invincible) until `flinch_invuln_time` (1s). Falling out of the level
+bounds puts you back on the spawn point.
+
+### Building a level
+1. **Size:** select `LevelBounds`. Set `size_tiles` (it draws the outline and
+   a faint grid in the editor). **Paint border walls** closes the edges in one
+   click. In the game it also stops the camera at the edges.
+2. **Walls and floors:** select the `Walls` TileMapLayer, open the
+   **TileMap** panel at the bottom, pick the grey rock tile and paint.
+   **Platforms:** select the `Platforms` layer and paint the wooden tile:
+   you can jump up through them and Down + Jump drops through.
+   Why two layers: platforms sit on their own physics layer (7), so
+   dropping through one can never drop you through a wall.
+3. **Elements:** the **Level Elements** dock (top right, next to Scene)
+   has a button for each scene in `elements/`. Click one and it lands in the
+   middle of your view, snapped to the grid, under `Elements`. Ctrl+Z undoes.
+   **Snap selected to grid** tidies things up. Turn on the editor's own grid
+   snap too (the magnet icons in the 2D toolbar; set the grid step to 32 or 16
+   in the ⋮ menu next to them) so dragging snaps.
+   To make a new element, save a scene into `elements/` and press Refresh.
+
+| Element | What it does | Knobs (Inspector) |
+|---|---|---|
+| Spawn Point | where you start and respawn. Only one: clicking it again moves it | |
+| Copper Vein | the normal pogo vein (no gating) | same as Tal's veins |
+| Timed Vein | on/off on a timer. The ring shows the time left, it flickers before switching off | `on_time`, `off_time`, `time_offset` (put two veins out of step), `warn_time` |
+| Spikes | a strip of spikes to put on a floor, wall or ceiling | `length_tiles`, `facing`, `spike_height` |
+| Spike Block | a solid block with spikes on every side | `size_tiles`, `hurt_margin` |
+| Spiked Potato | static enemy, wobbles and scoots a little around its spot | `wiggle_*`, `wander_radius`, `wander_interval`, `stun_time` |
+| Fly | moves between its **PointA** and **PointB** children (select one and drag it; a dotted line shows the route) | `hold_time`, `speed`, `smooth`, `start_delay` |
+| Lever + Switch Ore | the dock places both, already connected. Shoot the lever to switch the ore on | Lever: `targets` (add more ores), `active_time` (0 = stays on, else flips back), `starts_on` |
+
+Enemies can be pogo'd with the pick (they're on the same layer as veins) and
+get stunned by a pick hit or the shot, but they still hurt to touch.
+
+**Darkness:** the mine's darkness (its CanvasModulate) now has
+`scripts/level/darkness.gd`, which hides it in the editor and switches it on
+only when the game runs. The test level has one too with `dark_in_game` off.
+
+**How it's built (and why)**
+* `scripts/elements/`: one script per element. Spikes, potato and fly all
+  use one `HazardArea` (layer 6), so "touching this hurts" is one rule in one
+  place. Elements with `@tool` draw themselves in the editor, which is why you
+  see spikes and the fly route while editing.
+* `TimedVein` and `SwitchOre` *extend* `OreNode`: same drops and set rules
+  as Tal's veins, with a timer or a switch on top.
+* The lever doesn't know what a switch ore is: it calls `toggle()` on its
+  targets, so anything with a `toggle()` (a door, a platform) can be wired
+  to it later.
+* `addons/level_elements/` is the dock (an editor plugin). Project > Project
+  Settings > Plugins turns it on or off.
+* Physics layers now: 1 world, 2 player, 3 items, 4 resources (veins, trees,
+  enemies), 5 shootables (levers), 6 hazards, 7 platforms.
+
 ## Vertical slice: Pogo Mining (branch `vertical-slice`)
 F5 now starts in the mine, which is rebuilt as a short handcrafted tower
 (the forest is untouched, through the door at the bottom).
@@ -74,12 +156,12 @@ The level is generated by a small script (vein/ledge lists by hand), but
 it's plain nodes in `mine.tscn`, so move things in the editor freely.
 
 ## Run it
-Open the project in Godot 4.7, press **F5** (main scene is `scenes/main.tscn`).
+Open the project in Godot 4.7, press **F5** (main scene is `scenes/test_level.tscn`).
 
 | Action | Keys |
 |---|---|
 | Move | A / D or Left / Right |
-| Jump (hold for higher) | Space or C |
+| Jump (hold for higher) | Space |
 | Interact (furnace) | E, W or Up |
 | Attack: tap, or **hold to charge** (no charge in the mine) | X, J or left click |
 | Pick up (hold to vacuum several) | Z or K |

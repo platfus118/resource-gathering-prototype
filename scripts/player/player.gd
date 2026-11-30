@@ -191,6 +191,42 @@ extends CharacterBody2D
 @export_group("Misc")
 ## Falling below this Y respawns you.
 @export var kill_y: float = 1500.0
+## Touching the ground refills the parachute (the test level uses this;
+## in the tower only camps refill it).
+@export var refill_chute_on_land: bool = false
+## Off = hard landings never plop you.
+@export var plop_enabled: bool = true
+
+# ======================================================================
+#  TUNING RESOURCE
+#  Drop a MovementTuning .tres here and its values replace the ones above
+#  when the level starts (see movement_tuning.gd for why). Leave it empty
+#  and the Player uses its own values, exactly like before.
+# ======================================================================
+@export_group("Tuning")
+@export var tuning: MovementTuning
+
+# ======================================================================
+#  SECONDARY SHOT (C): a small blade thrown straight ahead, or straight
+#  up while holding Up/W. It flips levers and stuns enemies. It never
+#  runs out, it just has a cooldown.
+# ======================================================================
+@export_group("Secondary shot")
+@export var shot_enabled: bool = true
+@export var shot_speed: float = 900.0
+@export var shot_range: float = 420.0
+@export var shot_cooldown: float = 1.0
+
+# ======================================================================
+#  FLINCH: what "damage" does for now (there is no HP yet).
+#  Getting hurt kills almost all your momentum, takes your controls away
+#  for a moment, then you blink (invincible) for a bit.
+# ======================================================================
+@export_group("Flinch")
+@export var flinch_time: float = 0.4
+@export var flinch_knockback: Vector2 = Vector2(140, 220)
+@export var flinch_invuln_time: float = 1.0
+@export var flinch_gravity_multiplier: float = 0.8
 
 # ======================================================================
 #  NODE REFERENCES
@@ -252,6 +288,11 @@ var _dash_timer := 0.0
 var _dash_dir := 1.0
 var _canopy: Polygon2D
 
+# shot + flinch state
+var _shot_timer := 0.0             # cooldown left
+var _flinch_timer := 0.0           # controls locked while > 0
+var _invuln_timer := 0.0           # can't be hurt while > 0
+
 # Tool rotation keyframes, in degrees. 0 = handle pointing straight down,
 # angles go clockwise, so 270 = pointing forward, 180 = straight up.
 # Charging goes REST -> forward -> up (bigger number to smaller), windup pulls
@@ -264,6 +305,7 @@ const TOOL_SWING_END := 300.0
 
 func _ready() -> void:
 	add_to_group("player")
+	apply_tuning()
 	_spawn_point = global_position
 	inventory.hand_changed.connect(_on_hand_changed)
 	pickup_area.body_entered.connect(_on_pickup_area_body_entered)
@@ -280,6 +322,79 @@ func _ready() -> void:
 	_build_chute_visuals()
 	GameState.progress_changed.connect(_apply_progress)
 	_apply_progress()
+
+
+## Copies every value of the `tuning` resource onto the Player variable
+## with the same name. Called at start, and by the Tuning panel (F3)
+## every time you move a slider.
+## WHY copy instead of reading tuning.max_speed everywhere? The rest of
+## this script (and Tal's mine, which has no tuning file) keeps working
+## unchanged: the tuning file is just a "preset" poured over the defaults.
+func apply_tuning() -> void:
+	if tuning == null:
+		return
+	for prop in tuning.get_property_list():
+		if not (prop.usage & PROPERTY_USAGE_SCRIPT_VARIABLE):
+			continue
+		var key: String = prop.name
+		if key == "chute_capacity":
+			# the canopy size lives in GameState (camps upgrade it there)
+			GameState.chute_capacity = tuning.chute_capacity
+			chute = minf(chute, GameState.chute_capacity) if chute > 0.0 else GameState.chute_capacity
+		elif key in self:
+			set(key, tuning.get(key))
+
+
+## Puts you back at the spawn point with everything reset (no fade).
+func respawn() -> void:
+	global_position = _spawn_point
+	velocity = Vector2.ZERO
+	_fall_peak_y = global_position.y
+	_dash_timer = 0.0
+	_flinch_timer = 0.0
+	_plopped = false
+	_bouncing = false
+	_chute_open = false
+	attack_state = AttackState.NONE
+	refill_chute()
+	visual.scale = Vector2(0.8, 1.25)
+	var cam := get_node_or_null("Camera2D") as Camera2D
+	if cam:
+		cam.reset_smoothing.call_deferred()
+
+
+## Where respawn() sends you. The test level sets it from its SpawnPoint.
+func set_spawn_point(pos: Vector2) -> void:
+	_spawn_point = pos
+
+
+## Called by anything dangerous (spikes, enemies) when it touches you.
+## `from` = where the danger is, so the little shove goes away from it.
+func take_damage(from: Vector2) -> void:
+	if _invuln_timer > 0.0:
+		return
+	_flinch_timer = flinch_time
+	_invuln_timer = flinch_invuln_time
+	# Cancel whatever you were doing: that's what sells the "ouch".
+	attack_state = AttackState.NONE
+	_dash_timer = 0.0
+	_chute_open = false
+	_chute_armed = false
+	_bouncing = false
+	_jump_rising = false
+	var away := signf(global_position.x - from.x)
+	if away == 0.0:
+		away = -facing
+	# Almost all momentum is gone; just a small hop away from the danger.
+	velocity = Vector2(away * flinch_knockback.x, -flinch_knockback.y)
+	visual.scale = Vector2(1.3, 0.75)
+	visual.modulate = Color(1, 0.35, 0.35)
+	FX.shake(0.3)
+	FX.hitstop(0.06)
+
+
+func is_flinching() -> bool:
+	return _flinch_timer > 0.0
 
 
 ## Light radius (and anything else that follows upgrades).
@@ -313,6 +428,17 @@ func _physics_process(delta: float) -> void:
 	if _plopped:
 		_update_plopped(delta, input_x)
 		return
+
+	# ------------------------------------------- hurt: flinch
+	_invuln_timer -= delta
+	_shot_timer -= delta
+	if _flinch_timer > 0.0:
+		_update_flinch(delta)
+		return
+
+	# ------------------------------------------- secondary shot
+	if shot_enabled and Input.is_action_just_pressed("shoot") and _shot_timer <= 0.0:
+		_shoot()
 
 	# ------------------------------------------- dash
 	if Input.is_action_just_pressed("dash") and GameState.has_dash and _dash_ready and attack_state == AttackState.NONE:
@@ -437,9 +563,7 @@ func _physics_process(delta: float) -> void:
 	_update_visuals(delta)
 
 	if global_position.y > kill_y:
-		global_position = _spawn_point
-		velocity = Vector2.ZERO
-		_fall_peak_y = global_position.y
+		respawn()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -467,7 +591,13 @@ func _try_drop_through() -> bool:
 		if c.get_normal().y > -0.7:
 			continue   # not the floor under us
 		var shape := c.get_collider_shape() as CollisionShape2D
-		var body := c.get_collider() as PhysicsBody2D
+		var body := c.get_collider() as CollisionObject2D
+		# A painted platform layer (TileMapLayer) is in this group: the
+		# whole layer is one-way, so we ignore that layer for a moment.
+		var tile_platform := c.get_collider() is TileMapLayer and (c.get_collider() as Node).is_in_group("one_way_platforms")
+		if tile_platform:
+			_drop_through_layer(c.get_collider())
+			return true
 		if shape == null or body == null or not shape.one_way_collision:
 			continue
 		_jump_buffer_timer = 0.0
@@ -481,9 +611,25 @@ func _try_drop_through() -> bool:
 	return false
 
 
-func _end_drop_through(body: PhysicsBody2D) -> void:
+func _end_drop_through(body: CollisionObject2D) -> void:
 	if is_instance_valid(body):
 		remove_collision_exception_with(body)
+
+
+## Same as above for painted platforms. The platform tiles live on their
+## own physics layer (7, "platforms"), so we stop colliding with that layer
+## for a moment. Walls (layer 1) stay solid the whole time.
+const PLATFORM_LAYER_BIT := 64
+
+func _drop_through_layer(_layer: TileMapLayer) -> void:
+	_jump_buffer_timer = 0.0
+	_coyote_timer = 0.0
+	var bits := PLATFORM_LAYER_BIT
+	collision_mask &= ~bits
+	global_position.y += 2.0
+	velocity.y = maxf(velocity.y, 60.0)
+	visual.scale = Vector2(0.9, 1.15)
+	get_tree().create_timer(drop_through_time).timeout.connect(func(): collision_mask |= bits)
 
 
 func _on_landed(impact_speed: float) -> void:
@@ -493,8 +639,10 @@ func _on_landed(impact_speed: float) -> void:
 	_chute_armed = false
 	# Touching the floor closes the set: combo resets, veins recharge.
 	Combo.close_set()
+	if refill_chute_on_land:
+		refill_chute()
 	var drop := global_position.y - _fall_peak_y
-	if drop >= hard_fall_height and not (chute_prevents_plop and _chute_open):
+	if plop_enabled and drop >= hard_fall_height and not (chute_prevents_plop and _chute_open):
 		_plop(drop)
 		return
 	# Squash more on harder landings.
@@ -838,6 +986,45 @@ func catch_boomerang() -> void:
 
 
 # ======================================================================
+#  SECONDARY SHOT + FLINCH
+# ======================================================================
+func _shoot() -> void:
+	_shot_timer = shot_cooldown
+	var dir := Vector2(facing, 0.0)
+	if Input.is_action_pressed("aim_up"):
+		dir = Vector2.UP
+	var s := Shot.new()
+	s.direction = dir
+	s.speed = shot_speed
+	s.max_distance = shot_range
+	s.shooter = self
+	s.position = global_position + Vector2(facing * 14.0, -26.0) if dir.y == 0.0 else global_position + Vector2(0, -48)
+	get_parent().add_child(s)
+	visual.scale = Vector2(1.12, 0.9)
+	FX.shake(0.04)
+
+
+## 0 = just fired, 1 = ready. Read by the little cooldown pip over your head.
+func get_shot_ready() -> float:
+	if shot_cooldown <= 0.0:
+		return 1.0
+	return clampf(1.0 - _shot_timer / shot_cooldown, 0.0, 1.0)
+
+
+## While flinching: no steering, no attacks, momentum bleeds away fast.
+func _update_flinch(delta: float) -> void:
+	_flinch_timer -= delta
+	velocity.x = move_toward(velocity.x, 0.0, 900.0 * delta)
+	velocity.y = minf(velocity.y + gravity * flinch_gravity_multiplier * delta, max_fall_speed)
+	move_and_slide()
+	_was_on_floor = is_on_floor()
+	_fall_peak_y = global_position.y   # a flinch never plops you
+	_update_visuals(delta)
+	if global_position.y > kill_y:
+		respawn()
+
+
+# ======================================================================
 #  PICKUP
 #  Press/hold Z: the nearest item in range starts flying toward us.
 #  We "reserve" inventory space for items in flight (_incoming), so five
@@ -983,6 +1170,16 @@ func _update_visuals(delta: float) -> void:
 
 	_update_chute_visuals()
 
+	queue_redraw()   # the shot cooldown pip (see _draw)
+
+	# Hurt: red while flinching, then blink while invincible.
+	if _flinch_timer > 0.0:
+		visual.modulate = Color(1, 0.35, 0.35)
+	elif _invuln_timer > 0.0:
+		visual.modulate = Color(1, 1, 1, 0.35 if fmod(_invuln_timer, 0.12) < 0.06 else 0.9)
+	else:
+		visual.modulate = Color.WHITE
+
 	# Charge bar over the head.
 	if attack_state == AttackState.CHARGING and _charge_timer >= tap_threshold:
 		charge_bar.visible = true
@@ -991,3 +1188,16 @@ func _update_visuals(delta: float) -> void:
 		charge_bar.overcharged = is_overcharged()
 	else:
 		charge_bar.visible = false
+
+
+## A small ring over your head that fills while the shot (C) recharges.
+## It disappears when the shot is ready.
+func _draw() -> void:
+	if not shot_enabled:
+		return
+	var r := get_shot_ready()
+	if r >= 1.0:
+		return
+	var c := Vector2(0, -62)
+	draw_arc(c, 5.0, 0.0, TAU, 16, Color(0, 0, 0, 0.5), 3.0)
+	draw_arc(c, 5.0, -PI * 0.5, -PI * 0.5 + TAU * r, 16, Color(0.85, 0.95, 1.0), 2.0)

@@ -11,6 +11,11 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
+	# A level can bring its own help text (the test level does).
+	var custom = get_tree().current_scene.get("help_text") if get_tree().current_scene else null
+	if custom is String:
+		text = custom
+		return
 	var s := "Move: A/D   Jump: Space (in air: hold to glide, on a ledge: S/Down + jump drops through)   Attack: X / Left click   Pick up: Z (hold)\n"
 	s += "Hit a vein in mid-air to pogo up. Each vein gives ore ONCE per set; touching the floor ends the set.\n"
 	s += "Camp: Up/W for the skill tree.   Inventory: Tab   Restart: R   F11 fullscreen"

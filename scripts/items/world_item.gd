@@ -154,6 +154,6 @@ func _arrive() -> void:
 		_target = null
 		freeze = false
 		collision_layer = 4
-		collision_mask = 1
+		collision_mask = 65   # world + painted platforms (layer 7)
 		_visual.scale = Vector2.ONE
 		linear_velocity = Vector2(randf_range(-60, 60), -150)

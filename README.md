@@ -37,6 +37,9 @@ almost all momentum, can't steer for `flinch_time` (0.4s), then blink
 bounds puts you back on the spawn point.
 
 ### Building a level
+Start from `scenes/blank_level.tscn` (FileSystem > right click > Duplicate,
+give it a name): an empty 60x34-tile room with a floor, border walls, a
+spawn point, the Player, the UI and the tuning panel already set up.
 1. **Size:** select `LevelBounds`. Set `size_tiles` (it draws the outline and
    a faint grid in the editor). **Paint border walls** closes the edges in one
    click. In the game it also stops the camera at the edges.

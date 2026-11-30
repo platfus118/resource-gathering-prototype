@@ -1,9 +1,9 @@
-[gd_scene format=4]
+[gd_scene format=4 uid="uid://danxnrxlsaugx"]
 
-[ext_resource type="Script" path="res://scripts/level/test_level.gd" id="1_ni2ok"]
-[ext_resource type="Script" path="res://scripts/level/darkness.gd" id="2_hnsbs"]
+[ext_resource type="Script" uid="uid://iq60iw4kvhna" path="res://scripts/level/test_level.gd" id="1_ni2ok"]
+[ext_resource type="Script" uid="uid://b7vfnik5vjn4y" path="res://scripts/level/darkness.gd" id="2_hnsbs"]
 [ext_resource type="TileSet" path="res://level/tileset.tres" id="3_rv6en"]
-[ext_resource type="Script" path="res://scripts/level/level_bounds.gd" id="4_tugu3"]
+[ext_resource type="Script" uid="uid://chue0hndlu162" path="res://scripts/level/level_bounds.gd" id="4_tugu3"]
 [ext_resource type="PackedScene" path="res://elements/spawn_point.tscn" id="5_kqfx7"]
 [ext_resource type="PackedScene" path="res://elements/spikes.tscn" id="6_47x4r"]
 [ext_resource type="PackedScene" path="res://elements/copper_vein.tscn" id="7_o5a2i"]
@@ -14,16 +14,16 @@
 [ext_resource type="PackedScene" path="res://elements/switch_ore.tscn" id="12_o82sj"]
 [ext_resource type="PackedScene" path="res://elements/lever.tscn" id="13_dlpwt"]
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="14_cslnn"]
-[ext_resource type="Script" path="res://scripts/player/player.gd" id="15_l0wrk"]
 [ext_resource type="Resource" path="res://items/pickaxe.tres" id="16_y50l8"]
 [ext_resource type="Resource" path="res://tuning/default.tres" id="17_37urb"]
 [ext_resource type="PackedScene" path="res://scenes/ui.tscn" id="18_7c1bf"]
-[ext_resource type="Script" path="res://scripts/ui/tuning_panel.gd" id="19_4stoq"]
+[ext_resource type="Script" uid="uid://cvs06axxt14eq" path="res://scripts/ui/tuning_panel.gd" id="19_4stoq"]
 
 [node name="TestLevel" type="Node2D" unique_id=808052395]
 script = ExtResource("1_ni2ok")
 
 [node name="Darkness" type="CanvasModulate" parent="." unique_id=379042631]
+visible = false
 color = Color(0.05, 0.045, 0.07, 1)
 script = ExtResource("2_hnsbs")
 dark_in_game = false
@@ -167,17 +167,14 @@ offset_right = 2690.0
 offset_bottom = 330.0
 text = "GOAL"
 
-[node name="Player" type="CharacterBody2D" parent="." unique_id=619365618 instance=ExtResource("14_cslnn")]
+[node name="Player" parent="." unique_id=619365618 instance=ExtResource("14_cslnn")]
 position = Vector2(192, 960)
-collision_layer = 2
 collision_mask = 65
-floor_snap_length = 4.0
-script = ExtResource("15_l0wrk")
 starting_hand_item = ExtResource("16_y50l8")
 kill_y = 100000.0
 tuning = ExtResource("17_37urb")
 
-[node name="UI" type="CanvasLayer" parent="." unique_id=845350817 instance=ExtResource("18_7c1bf")]
+[node name="UI" parent="." unique_id=845350817 instance=ExtResource("18_7c1bf")]
 
 [node name="TuningPanel" type="CanvasLayer" parent="." unique_id=579861107]
 script = ExtResource("19_4stoq")

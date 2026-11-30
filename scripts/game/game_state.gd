@@ -107,7 +107,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	# (Escape only does this while fullscreen, so it stays free for a pause
 	# menu or closing panels later.)
 	if event.is_action_pressed("toggle_fullscreen"):
-		get_window().mode = Window.MODE_FULLSCREEN
+		_to_fullscreen()
 	elif event.is_action_pressed("exit_fullscreen") and _is_fullscreen():
 		_to_window()
 		get_viewport().set_input_as_handled()
@@ -118,12 +118,37 @@ func _is_fullscreen() -> bool:
 	return m == Window.MODE_FULLSCREEN or m == Window.MODE_EXCLUSIVE_FULLSCREEN
 
 
-## A normal window, 2/3 of the screen, centred. (Setting an explicit size
-## matters: the project's window size override is 4K, which on a 1080p or
-## 1440p screen would come back as a window as big as the screen.)
+func _to_fullscreen() -> void:
+	var w := get_window()
+	# crisp whole-number pixel scaling in fullscreen (the project setting)
+	w.content_scale_stretch = Window.CONTENT_SCALE_STRETCH_INTEGER
+	w.mode = Window.MODE_FULLSCREEN
+
+
+## A normal, movable, resizable window: 2/3 of the screen, centred.
+##
+## WHY it waits two frames: on Windows, leaving fullscreen is not instant.
+## The OS first puts the window back to the size it had BEFORE fullscreen,
+## and the game started fullscreen, so that "before" size is the project's
+## 4K override, i.e. as big as the screen. If we set our size in the same
+## frame, Windows' restore lands after it and wins, which left a
+## screen-sized window. Waiting lets the restore finish, then ours sticks.
+##
+## WHY the scaling switches to fractional: the project scales the 1280x720
+## game by whole numbers only (x1, x2, x3) to keep pixels crisp. In a window
+## that's, say, 1700 px wide, the biggest whole number that fits is x1, so
+## the game drew at 1280x720 with black bars around it. Fractional scaling
+## fills the window. F switches back to whole-number scaling.
 func _to_window() -> void:
 	var w := get_window()
 	w.mode = Window.MODE_WINDOWED
+	w.content_scale_stretch = Window.CONTENT_SCALE_STRETCH_FRACTIONAL
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if w.mode != Window.MODE_WINDOWED:   # e.g. Windows restored it maximized
+		w.mode = Window.MODE_WINDOWED
+	w.borderless = false
+	w.unresizable = false
 	var screen := DisplayServer.screen_get_usable_rect(w.current_screen)
 	var size := Vector2i(screen.size * 2 / 3)
 	w.size = size

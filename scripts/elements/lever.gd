@@ -1,5 +1,11 @@
 ## Lever: hit it with the SHOT (C) to flip it. It switches every node in
-## `targets` (anything with a toggle() function, like a SwitchOre).
+## `targets` (anything with a trigger() or toggle() function, like a
+## SwitchOre).
+##
+## With TIMED switch ores (their on_time above 0, the default) the lever is
+## a "kick": each shot switches them on and restarts their clock, and the
+## handle springs back when they switch off, so you can see it's ready to
+## be shot again. The timing lives on each ore (its on_time), not here.
 ##
 ## HOW TO CONNECT: select the Lever, and in the Inspector add entries to
 ## Targets, then pick the SwitchOre(s) in the node picker. In the editor a
@@ -28,6 +34,7 @@ extends StaticBody2D
 var is_on := false
 var _back_timer := 0.0
 var _handle_angle := -35.0
+var _kick_time := 0.0   # > 0 = we're holding for timed targets
 
 
 func _ready() -> void:
@@ -45,7 +52,7 @@ func _ready() -> void:
 	_handle_angle = 35.0 if is_on else -35.0
 	if not Engine.is_editor_hint() and is_on:
 		# make sure the targets match a lever that starts on
-		call_deferred("_switch_targets")
+		call_deferred("_start_on")
 
 
 func _process(delta: float) -> void:
@@ -54,7 +61,13 @@ func _process(delta: float) -> void:
 		return
 	var goal := 35.0 if is_on else -35.0
 	_handle_angle = lerpf(_handle_angle, goal, 1.0 - exp(-20.0 * delta))
-	if is_on and active_time > 0.0:
+	if is_on and _kick_time > 0.0:
+		# timed targets switch themselves off; just spring the handle back
+		_back_timer -= delta
+		if _back_timer <= 0.0:
+			is_on = false
+			_kick_time = 0.0
+	elif is_on and active_time > 0.0:
 		_back_timer -= delta
 		if _back_timer <= 0.0:
 			flip()
@@ -62,7 +75,36 @@ func _process(delta: float) -> void:
 
 
 func take_shot(_shot: Node) -> void:
-	flip()
+	if _has_timed_targets():
+		_kick()
+	else:
+		flip()
+
+
+## Timed targets: switch them on (or restart them), and hold the handle
+## down for as long as the longest one stays on.
+func _kick() -> void:
+	var longest := 0.0
+	for path in targets:
+		var n := get_node_or_null(path)
+		if n and n.has_method("trigger"):
+			n.trigger()
+			if n.has_method("get_time_left"):
+				longest = maxf(longest, n.get_time_left())
+	var was_on := is_on
+	is_on = true
+	_kick_time = longest
+	_back_timer = longest
+	FX.shake(0.06)
+	FX.popup_text(global_position + Vector2(0, -50), "ON" if not was_on else "RESET", link_color, 14)
+
+
+func _has_timed_targets() -> bool:
+	for path in targets:
+		var n := get_node_or_null(path)
+		if n and n.has_method("is_timed") and n.is_timed():
+			return true
+	return false
 
 
 func flip() -> void:
@@ -71,6 +113,13 @@ func flip() -> void:
 	_switch_targets()
 	FX.shake(0.06)
 	FX.popup_text(global_position + Vector2(0, -50), "ON" if is_on else "OFF", link_color, 14)
+
+
+func _start_on() -> void:
+	if _has_timed_targets():
+		_kick()
+	else:
+		_switch_targets()
 
 
 func _switch_targets() -> void:
@@ -88,8 +137,9 @@ func _draw() -> void:
 	draw_line(Vector2(0, -6), tip, Color(0.55, 0.4, 0.25), 4.0)
 	draw_circle(tip, 5.0, Color(0.4, 0.9, 0.5) if is_on else Color(0.9, 0.35, 0.3))
 	# timer ring for timed levers
-	if is_on and active_time > 0.0 and not Engine.is_editor_hint():
-		draw_arc(Vector2(0, -20), 20, -PI * 0.5, -PI * 0.5 + TAU * clampf(_back_timer / active_time, 0, 1), 24, link_color, 2.0)
+	var ring_len := _kick_time if _kick_time > 0.0 else active_time
+	if is_on and ring_len > 0.0 and not Engine.is_editor_hint():
+		draw_arc(Vector2(0, -20), 20, -PI * 0.5, -PI * 0.5 + TAU * clampf(_back_timer / ring_len, 0, 1), 24, link_color, 2.0)
 	# link lines (editor only)
 	if Engine.is_editor_hint():
 		for path in targets:

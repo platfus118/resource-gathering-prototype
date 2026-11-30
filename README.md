@@ -88,7 +88,7 @@ spawn point, the Player, the UI and the tuning panel already set up.
 | Spike Block | a solid block with spikes on every side | `size_tiles`, `hurt_margin` |
 | Spiked Potato | static enemy, wobbles and scoots a little around its spot | `wiggle_*`, `wander_radius`, `wander_interval`, `stun_time` |
 | Fly | moves between its **PointA** and **PointB** (expand the Fly in the Scene tree, select a point and drag it; each fly in a level has its own route) | `hold_time`, `speed`, `smooth`, `start_delay` |
-| Lever + Switch Ore | the dock places both, already connected. Shoot the lever to switch the ore on | Lever: `targets` (add more ores), `active_time` (0 = stays on, else flips back), `starts_on` |
+| Lever + Switch Ore | the dock places both, already connected. Shoot the lever to switch the ore on for a few seconds (it flickers before it goes); shoot again to restart it | Switch Ore: `on_time` (seconds on, 0 = plain on/off switch), `warn_time` (flicker). Lever: `targets` (add more ores), `starts_on` |
 
 Enemies can be pogo'd with the pick (they're on the same layer as veins) and
 get stunned by a pick hit or the shot, but they still hurt to touch.
@@ -104,7 +104,7 @@ only when the game runs. The test level has one too with `dark_in_game` off.
   see spikes and the fly route while editing.
 * `TimedVein` and `SwitchOre` *extend* `OreNode`: same drops and set rules
   as Tal's veins, with a timer or a switch on top.
-* The lever doesn't know what a switch ore is: it calls `toggle()` on its
+* The lever doesn't know what a switch ore is: it calls `trigger()` (timed things) or `toggle()` on its
   targets, so anything with a `toggle()` (a door, a platform) can be wired
   to it later.
 * `addons/level_elements/` is the dock (an editor plugin). Project > Project

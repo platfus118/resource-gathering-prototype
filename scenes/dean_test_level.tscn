@@ -8,6 +8,7 @@
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="6_hdb3h"]
 [ext_resource type="PackedScene" path="res://elements/copper_vein.tscn" id="6_m4txt"]
 [ext_resource type="PackedScene" path="res://elements/fly.tscn" id="7_a62j7"]
+[ext_resource type="PackedScene" path="res://elements/spike_block.tscn" id="8_2s5ei"]
 [ext_resource type="Resource" path="res://items/pickaxe.tres" id="8_2vki7"]
 [ext_resource type="Resource" path="res://tuning/default.tres" id="9_3p6yc"]
 [ext_resource type="PackedScene" path="res://scenes/ui.tscn" id="10_tqmxr"]
@@ -61,6 +62,12 @@ position = Vector2(908, 243)
 
 [node name="Fly" parent="Elements" unique_id=1039605947 instance=ExtResource("7_a62j7")]
 position = Vector2(662, 201)
+
+[node name="SpikeBlock" parent="Elements" unique_id=1889705679 instance=ExtResource("8_2s5ei")]
+position = Vector2(673, 715)
+
+[node name="SpikeBlock2" parent="Elements" unique_id=658278907 instance=ExtResource("8_2s5ei")]
+position = Vector2(666, 443)
 
 [node name="Player" parent="." unique_id=934499943 instance=ExtResource("6_hdb3h")]
 position = Vector2(192, 960)

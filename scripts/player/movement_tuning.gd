@@ -67,6 +67,26 @@ extends Resource
 ## Touching the ground fills the canopy (handy for testing).
 @export var refill_chute_on_land: bool = true
 
+@export_group("Parachute physics")
+## On = real-feeling canopy (drag, momentum, swing). Off = simple brake.
+@export var chute_physical: bool = true
+## Seconds for the canopy to fill: you keep falling, then get yanked.
+@export_range(0.0, 1.0, 0.01) var chute_deploy_time: float = 0.18
+## Sideways push from left/right under the canopy.
+@export_range(0, 4000, 10) var chute_steer_accel: float = 700.0
+## Fastest sideways drift under the canopy (drag holds you there).
+@export_range(10, 800, 5) var chute_max_drift_speed: float = 190.0
+## Spring that swings the canopy to trail your motion.
+@export_range(1, 300, 1) var chute_swing_stiffness: float = 60.0
+## Friction on the swing (low = keeps rocking).
+@export_range(0.0, 30.0, 0.1) var chute_swing_damping: float = 5.0
+## How much the canopy follows the air flow (1 = fully trails your motion).
+@export_range(0.0, 1.0, 0.05) var chute_tilt_follow: float = 0.55
+## Most the canopy tilts, degrees.
+@export_range(0, 90, 1) var chute_max_tilt: float = 40.0
+## How much the body leans with the canopy.
+@export_range(0.0, 1.0, 0.05) var chute_body_lean: float = 0.35
+
 @export_group("Dash")
 @export_range(100, 2000, 10) var dash_speed: float = 620.0
 @export_range(0.02, 0.6, 0.01) var dash_time: float = 0.14
@@ -92,6 +112,32 @@ extends Resource
 @export_range(0.2, 3.0, 0.05) var bounce_fall_gravity_multiplier: float = 1.25
 ## Recovery is shortened by this after a bounce, to chain hits.
 @export_range(0.0, 1.0, 0.05) var bounce_recovery_multiplier: float = 0.35
+
+@export_group("Pogo control")
+## Share of sideways speed kept on a pogo (low = the bounce goes straight up).
+@export_range(0.0, 1.0, 0.05) var bounce_horizontal_keep: float = 1.0
+## Seconds after a pogo with weak steering.
+@export_range(0.0, 1.0, 0.01) var bounce_control_lock_time: float = 0.0
+## Steering strength during the lock (0 = none).
+@export_range(0.0, 1.0, 0.05) var bounce_air_control_multiplier: float = 1.0
+## Seconds for steering to fade back in after the lock.
+@export_range(0.0, 1.0, 0.01) var bounce_control_ramp_time: float = 0.0
+## Gravity multiplier at the top of a bounce (the hang). 1 = none.
+@export_range(0.05, 1.5, 0.05) var bounce_apex_gravity_multiplier: float = 1.0
+## "At the top" while vertical speed is below this.
+@export_range(0, 400, 5) var bounce_apex_threshold: float = 80.0
+
+@export_group("Camera")
+## Zoom at the top of a jump/bounce (below 1 = zoom out). 1 = off.
+@export_range(0.5, 1.2, 0.01) var camera_apex_zoom: float = 0.85
+## Counts as "the top" while vertical speed is below this.
+@export_range(0, 600, 5) var camera_apex_threshold: float = 160.0
+## Only zoom after this long in the air.
+@export_range(0.0, 1.0, 0.01) var camera_min_air_time: float = 0.2
+@export_range(0.1, 10.0, 0.1) var camera_zoom_out_speed: float = 4.0
+## Seconds it stays zoomed out after the top before easing back in.
+@export_range(0.0, 2.0, 0.05) var camera_zoom_hold: float = 0.25
+@export_range(0.1, 10.0, 0.1) var camera_zoom_in_speed: float = 1.8
 
 @export_group("Secondary shot")
 ## Speed of the thrown blade (px/s).

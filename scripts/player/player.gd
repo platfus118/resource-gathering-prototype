@@ -170,6 +170,61 @@ extends CharacterBody2D
 ## Fraction of a full canopy refilled by each vein that yields ore.
 @export_range(0.0, 1.0) var chute_refill_per_vein: float = 0.18
 
+@export_group("Parachute physics")
+## On = the canopy is simulated: air drag pulls you toward the glide speed
+## (so a fast fall gets a real "yank" when it opens), you keep and steer
+## momentum instead of snapping to a speed, and the canopy swings to trail
+## your motion. Off = the old simple brake.
+@export var chute_physical: bool = true
+## Seconds for the canopy to fill with air after opening. During this the
+## drag ramps up from 0, so you keep falling for a moment, then get yanked.
+@export var chute_deploy_time: float = 0.18
+## Sideways push from left/right while gliding (px/s per second).
+@export var chute_steer_accel: float = 700.0
+## Fastest sideways drift under the canopy; air drag holds you there.
+@export var chute_max_drift_speed: float = 190.0
+## How hard the canopy swings toward where the air pushes it (spring).
+@export var chute_swing_stiffness: float = 60.0
+## Friction on the swing. Low = keeps rocking, high = settles at once.
+@export var chute_swing_damping: float = 5.0
+## How much the canopy follows the air flow (1 = fully trails your motion,
+## 0.5 = half way: it stays mostly above you, like a real one).
+@export_range(0.0, 1.0) var chute_tilt_follow: float = 0.55
+## Most the canopy tilts away from straight up, in degrees.
+@export var chute_max_tilt: float = 40.0
+## How much the body leans along with the canopy (0 = stays upright).
+@export_range(0.0, 1.0) var chute_body_lean: float = 0.35
+
+@export_group("Pogo control (Hornet style)")
+## Share of your sideways speed kept when you pogo (1 = all, 0.3 = most of it
+## is killed, so the bounce goes UP, not along).
+@export_range(0.0, 1.0) var bounce_horizontal_keep: float = 1.0
+## Seconds after a pogo where left/right barely steer you (commitment).
+@export var bounce_control_lock_time: float = 0.0
+## Steering strength during that lock (0 = none, 1 = normal).
+@export_range(0.0, 1.0) var bounce_air_control_multiplier: float = 1.0
+## Seconds over which steering fades back in after the lock.
+@export var bounce_control_ramp_time: float = 0.0
+## Near the top of a bounce, gravity is multiplied by this: the "hold"
+## at the apex (1 = no hold).
+@export var bounce_apex_gravity_multiplier: float = 1.0
+## Vertical speed below which a bounce counts as "at the top" (px/s).
+@export var bounce_apex_threshold: float = 80.0
+
+@export_group("Camera")
+## Zoom multiplier at the top of a jump or bounce. Below 1 = zooms OUT so
+## you see more of what's ahead. 1 = off.
+@export var camera_apex_zoom: float = 0.85
+## Counts as "at the top" while vertical speed is below this (px/s).
+@export var camera_apex_threshold: float = 160.0
+## Only zoom out after this long in the air (tiny hops stay still).
+@export var camera_min_air_time: float = 0.2
+## How fast it zooms out / back in (higher = snappier).
+@export var camera_zoom_out_speed: float = 4.0
+## Seconds it stays zoomed out after the top before easing back.
+@export var camera_zoom_hold: float = 0.25
+@export var camera_zoom_in_speed: float = 1.8
+
 @export_group("Plop (falling)")
 ## A drop taller than this (px) is a hard landing: you plop flat, and some
 ## of the ore lying around that you haven't collected yet is destroyed.
@@ -314,6 +369,14 @@ var _dead := false
 var _dead_timer := 0.0
 var _saved_mask := 0
 var _death_prompt: CanvasLayer
+var _chute_open_time := 0.0        # seconds since the canopy opened
+var _chute_angle := 0.0            # canopy tilt, radians (0 = straight up)
+var _chute_ang_vel := 0.0
+var _bounce_lock_timer := 0.0      # > 0 = steering is limited after a pogo
+var _air_time := 0.0
+var _base_zoom := Vector2.ONE
+var _camera: Camera2D
+var _zoom_hold := 0.0
 
 # Tool rotation keyframes, in degrees. 0 = handle pointing straight down,
 # angles go clockwise, so 270 = pointing forward, 180 = straight up.
@@ -600,7 +663,7 @@ func _physics_process(delta: float) -> void:
 			speed_mult = charge_move_multiplier
 		AttackState.WINDUP, AttackState.RECOVERY:
 			speed_mult = swing_move_multiplier
-	if _chute_open:
+	if _chute_open and not chute_physical:
 		speed_mult *= glide_speed_multiplier
 	var target_speed := input_x * max_speed * speed_mult
 
@@ -611,8 +674,17 @@ func _physics_process(delta: float) -> void:
 		accel = ground_decel if input_x == 0.0 else (ground_turn_accel if turning else ground_accel)
 	else:
 		accel = air_decel if input_x == 0.0 else (air_turn_accel if turning else air_accel)
-	# move_toward = "go from A toward B by at most this step". Frame-rate safe.
-	velocity.x = move_toward(velocity.x, target_speed, accel * delta)
+	# After a pogo, steering is weak for a moment, then fades back in.
+	_bounce_lock_timer -= delta
+	if not on_floor and _bounce_lock_timer > 0.0:
+		var ramp := maxf(bounce_control_ramp_time, 0.0001)
+		var t := clampf(_bounce_lock_timer / ramp, 0.0, 1.0)   # 1 = still locked
+		accel *= lerpf(1.0, bounce_air_control_multiplier, t)
+	if _chute_open and chute_physical:
+		pass   # the canopy's own physics moves you sideways (_update_chute)
+	else:
+		# move_toward = "go from A toward B by at most this step". Frame-rate safe.
+		velocity.x = move_toward(velocity.x, target_speed, accel * delta)
 
 	# ---------------------------------------------------- 4. gravity & jump
 	if not on_floor:
@@ -623,6 +695,8 @@ func _physics_process(delta: float) -> void:
 			g *= apex_gravity_multiplier
 		if _bouncing:
 			g *= bounce_gravity_multiplier
+			if absf(velocity.y) < bounce_apex_threshold:
+				g *= bounce_apex_gravity_multiplier   # the hang at the top
 		if attack_state != AttackState.NONE and velocity.y > 0.0:
 			g *= air_attack_gravity_multiplier
 		var fall_cap := max_fall_speed
@@ -793,12 +867,62 @@ func _update_chute(delta: float, on_floor: bool) -> void:
 		want = false
 	if want and not _chute_open:
 		visual.scale = Vector2(0.85, 1.2)   # little tug as it catches air
+		_chute_open_time = 0.0
+		# the canopy opens trailing your motion
+		_chute_angle = _chute_target_angle()
+		_chute_ang_vel = 0.0
 	_chute_open = want
 	if _chute_open:
 		chute = maxf(0.0, chute - delta)
+		_chute_open_time += delta
+		if chute_physical:
+			_chute_physics(delta)
 		# brake toward the glide speed (a late open still catches you)
-		if velocity.y > glide_fall_speed:
+		elif velocity.y > glide_fall_speed:
 			velocity.y = maxf(glide_fall_speed, velocity.y - chute_brake * delta)
+	_update_chute_swing(delta)
+
+
+## The simulated canopy.
+## AIR DRAG: real drag grows with speed SQUARED. So when you open it at full
+## fall speed the drag is huge (a hard yank), and it fades as you slow down,
+## until it exactly cancels gravity at glide_fall_speed (terminal velocity).
+## The canopy needs chute_deploy_time to fill, so the yank comes a moment
+## after you press, like a real one. Sideways works the same way: steering
+## is a push, and drag caps the drift at chute_max_drift_speed, so you keep
+## momentum and drift on after letting go instead of stopping dead.
+func _chute_physics(delta: float) -> void:
+	var fill := clampf(_chute_open_time / maxf(chute_deploy_time, 0.001), 0.0, 1.0)
+	fill = fill * fill   # fills slowly, then catches all at once
+	# drag constant so that drag == gravity exactly at glide_fall_speed
+	var g := gravity * fall_gravity_multiplier
+	var ky := g / maxf(glide_fall_speed * glide_fall_speed, 1.0)
+	if velocity.y > 0.0:
+		# v / (1 + k|v|dt) = stable quadratic drag even at high speed
+		velocity.y = velocity.y / (1.0 + ky * fill * velocity.y * delta)
+	var input_x := Input.get_axis("move_left", "move_right")
+	velocity.x += input_x * chute_steer_accel * delta
+	var kx := chute_steer_accel / maxf(chute_max_drift_speed * chute_max_drift_speed, 1.0)
+	velocity.x = velocity.x / (1.0 + kx * maxf(fill, 0.3) * absf(velocity.x) * delta)
+
+
+## Where the canopy "wants" to point: opposite your motion (air pushes it
+## back), so falling straight = straight up, drifting right = leans left.
+func _chute_target_angle() -> float:
+	if velocity.length() < 1.0:
+		return 0.0
+	var a := Vector2.UP.angle_to(-velocity) * chute_tilt_follow
+	var lim := deg_to_rad(chute_max_tilt)
+	return clampf(a, -lim, lim)
+
+
+## A damped spring rotates the canopy toward that angle: it overshoots and
+## rocks a little (stiffness), and friction settles it (damping).
+func _update_chute_swing(delta: float) -> void:
+	var target := _chute_target_angle() if _chute_open else 0.0
+	_chute_ang_vel += (target - _chute_angle) * chute_swing_stiffness * delta
+	_chute_ang_vel *= exp(-chute_swing_damping * delta)
+	_chute_angle += _chute_ang_vel * delta
 
 
 func refill_chute() -> void:
@@ -863,13 +987,16 @@ func _update_plopped(delta: float, input_x: float) -> void:
 
 
 func _build_chute_visuals() -> void:
+	# The canopy's origin is where the lines meet the player (0, -36), so
+	# rotating it swings the canopy around your hands like a pendulum.
 	_canopy = Polygon2D.new()
+	_canopy.position = Vector2(0, -36)
 	var pts := PackedVector2Array()
 	for i in 13:
 		var a := PI + PI * i / 12.0
-		pts.append(Vector2(cos(a) * 34.0, -78.0 + sin(a) * 16.0))
-	pts.append(Vector2(30, -74))
-	pts.append(Vector2(-30, -74))
+		pts.append(Vector2(cos(a) * 34.0, -42.0 + sin(a) * 16.0))
+	pts.append(Vector2(30, -38))
+	pts.append(Vector2(-30, -38))
 	_canopy.polygon = pts
 	_canopy.color = Color(0.95, 0.55, 0.3)
 	_canopy.visible = false
@@ -877,7 +1004,7 @@ func _build_chute_visuals() -> void:
 		var line := Line2D.new()
 		line.width = 1.0
 		line.default_color = Color(0.9, 0.85, 0.75)
-		line.points = PackedVector2Array([Vector2(x, -76), Vector2(0, -36)])
+		line.points = PackedVector2Array([Vector2(x, -40), Vector2(0, 0)])
 		_canopy.add_child(line)
 	add_child(_canopy)
 
@@ -885,6 +1012,7 @@ func _build_chute_visuals() -> void:
 func _update_chute_visuals() -> void:
 	# (the charge left is shown by the ChuteGauge in the top-left UI)
 	_canopy.visible = _chute_open
+	_canopy.rotation = _chute_angle
 
 
 # ======================================================================
@@ -993,6 +1121,8 @@ func _perform_hit() -> void:
 		_bounced_this_swing = true
 		_bouncing = true
 		velocity.y = -(bounce_velocity + bounce_charge_bonus * _release_power) * factor
+		velocity.x *= bounce_horizontal_keep
+		_bounce_lock_timer = bounce_control_lock_time + bounce_control_ramp_time
 		_jump_rising = false
 		_chute_armed = false
 		visual.scale = jump_stretch if factor >= 1.0 else Vector2(1.1, 0.95)
@@ -1263,8 +1393,11 @@ func _update_visuals(delta: float) -> void:
 	visual.scale = visual.scale.lerp(Vector2.ONE, 1.0 - exp(-squash_return_speed * delta))
 	flip.scale.x = facing
 
-	# Lean into horizontal speed.
+	# Lean into horizontal speed (under a canopy: swing with it instead).
 	var lean := deg_to_rad(run_lean_degrees) * clampf(velocity.x / max_speed, -1.0, 1.0)
+	if _chute_open:
+		lean = _chute_angle * chute_body_lean
+	_update_camera_zoom(delta)
 	visual.rotation = lerp_angle(visual.rotation, lean, 1.0 - exp(-12.0 * delta))
 
 	# Hit area sits in front of us. (We move it instead of flipping with scale,
@@ -1310,6 +1443,28 @@ func _update_visuals(delta: float) -> void:
 		charge_bar.overcharged = is_overcharged()
 	else:
 		charge_bar.visible = false
+
+
+## Apex zoom: near the top of a jump or bounce the camera eases out a bit,
+## so you can see the next veins/challenges, then eases back in.
+## WHY at the apex: that's when you're deciding where to go next, and the
+## moment you're moving slowest, so the zoom doesn't fight fast motion.
+func _update_camera_zoom(delta: float) -> void:
+	if _camera == null:
+		_camera = get_node_or_null("Camera2D") as Camera2D
+		if _camera == null:
+			return
+		_base_zoom = _camera.zoom
+	_air_time = 0.0 if is_on_floor() else _air_time + delta
+	var at_apex := _air_time >= camera_min_air_time and absf(velocity.y) < camera_apex_threshold
+	if at_apex:
+		_zoom_hold = camera_zoom_hold
+	else:
+		_zoom_hold -= delta
+		at_apex = _zoom_hold > 0.0 and not is_on_floor()
+	var target := _base_zoom * (camera_apex_zoom if at_apex else 1.0)
+	var speed := camera_zoom_out_speed if at_apex else camera_zoom_in_speed
+	_camera.zoom = _camera.zoom.lerp(target, 1.0 - exp(-speed * delta))
 
 
 ## A small ring over your head that fills while the shot (C) recharges.

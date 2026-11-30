@@ -19,19 +19,26 @@ no darkness). Tal's mine is untouched (`scenes/mine.tscn`, F6 on it).
 | **Secondary shot** (1s cooldown, never runs out) | **C**. Hold **Up/W** to fire straight up |
 | Dash | Shift / L |
 | Drop through a wooden platform | Down + Jump |
-| **Tuning panel** | **F3** |
+| **Tuning panel** | **P** |
+| Fullscreen on/off | F |
+| Post FX on/off | O |
+| Respawn after dying | R |
 
 **Player feel: `tuning/default.tres`.** Every movement number (run, air,
 jump, coyote, apex, glide, dash, swing, pogo, shot, flinch) lives in one
 `MovementTuning` resource. The Player in the test level points at it
 (Inspector > Tuning). Why a resource: it's a file, so you can duplicate it
 into presets (floaty.tres, snappy.tres...) and swap them by dragging.
-Press **F3** while playing: sliders for every value, applied instantly.
+Press **P** while playing: sliders for every value, applied instantly.
 **Save** writes them back to the .tres, **Save as** makes a new preset
 in `tuning/`, **Revert** throws away unsaved changes. A Player with no
 tuning file (Tal's mine) just uses its own Inspector values.
 
-**Damage = flinch.** Spikes and enemies call `Player.take_damage()`: you lose
+**Death:** ground spikes (painted spike tiles and the Spikes element) kill:
+you fly off screen spinning and "Press R to try again" appears; R puts you
+back on the spawn point. Tune it under *Death* on the Player.
+
+**Damage = flinch.** Enemies and spike blocks call `Player.take_damage()`: you lose
 almost all momentum, can't steer for `flinch_time` (0.4s), then blink
 (invincible) until `flinch_invuln_time` (1s). Falling out of the level
 bounds puts you back on the spawn point.
@@ -51,6 +58,10 @@ spawn point, the Player, the UI and the tuning panel already set up.
    older `level/tileset.tres` is the 32px set the test course uses. Swapping
    a level's tileset is just the `Tile Set` field on its Walls and Platforms
    layers; no code depends on the tile size (spikes read it from Walls).
+   The last 4 tiles in the 64px set are **spikes** (up, down, left, right):
+   paint them on the Walls layer like anything else. They don't block you,
+   they kill you (their collision is on physics layer 8, which the Player
+   checks for but doesn't stand on).
 2. **Walls and floors:** select the `Walls` TileMapLayer, open the
    **TileMap** panel at the bottom, pick the grey rock tile and paint.
    **Platforms:** select the `Platforms` layer and paint the wooden tile:
@@ -76,7 +87,7 @@ spawn point, the Player, the UI and the tuning panel already set up.
 | Spikes | a strip of spikes to put on a floor, wall or ceiling | `length_tiles`, `facing`, `spike_height` |
 | Spike Block | a solid block with spikes on every side | `size_tiles`, `hurt_margin` |
 | Spiked Potato | static enemy, wobbles and scoots a little around its spot | `wiggle_*`, `wander_radius`, `wander_interval`, `stun_time` |
-| Fly | moves between its **PointA** and **PointB** children (select one and drag it; a dotted line shows the route) | `hold_time`, `speed`, `smooth`, `start_delay` |
+| Fly | moves between its **PointA** and **PointB** (expand the Fly in the Scene tree, select a point and drag it; each fly in a level has its own route) | `hold_time`, `speed`, `smooth`, `start_delay` |
 | Lever + Switch Ore | the dock places both, already connected. Shoot the lever to switch the ore on | Lever: `targets` (add more ores), `active_time` (0 = stays on, else flips back), `starts_on` |
 
 Enemies can be pogo'd with the pick (they're on the same layer as veins) and
@@ -182,8 +193,8 @@ Open the project in Godot 4.7, press **F5** (main scene is `scenes/test_level.ts
 | Toggle inventory | Tab or I |
 | Restart level | R |
 | Enter a door (mine entrance) | Up or W (Interact) |
-| Fullscreen | F11 |
-| Post-FX on/off (compare) | F2 |
+| Fullscreen | F |
+| Post-FX on/off (compare) | O |
 | Debug: plant a tree where you stand | T |
 
 Inventory: **click** a tool to wield it, **click the hand slot** to unwield.

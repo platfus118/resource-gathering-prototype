@@ -39,6 +39,11 @@ var _facing := 1.0
 
 
 func _ready() -> void:
+	# In a level, open up this Fly's PointA/PointB ("Editable Children") so
+	# you can drag THIS fly's route without changing every other fly.
+	if Engine.is_editor_hint() and owner and owner == get_tree().edited_scene_root \
+			and not owner.is_editable_instance(self):
+		owner.set_editable_instance(self, true)
 	if not Engine.is_editor_hint() and _a and _body:
 		_body.position = _a.position
 

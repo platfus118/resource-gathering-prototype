@@ -140,6 +140,8 @@ func _physics_process(_delta: float) -> void:
 		return
 	var r := _rect.grow(fall_margin)
 	for p in get_tree().get_nodes_in_group("player"):
+		if p.has_method("is_dead") and p.is_dead():
+			continue   # a dead player flies off screen on purpose; R respawns
 		if not r.has_point(p.global_position) and p.has_method("respawn"):
 			p.respawn()
 

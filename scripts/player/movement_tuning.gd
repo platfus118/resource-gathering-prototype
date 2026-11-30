@@ -5,7 +5,7 @@
 ##     keep "floaty.tres" and "snappy.tres" side by side, and swap them by
 ##     dragging one onto the Player's `tuning` slot.
 ##   * It's shared: every level that uses the same .tres feels the same.
-##   * The in-game Tuning panel (F3) edits this resource live and its Save
+##   * The in-game Tuning panel (P) edits this resource live and its Save
 ##     button writes it back to disk, so tweaks made while playing are kept.
 ##
 ## HOW it reaches the player: Player.apply_tuning() copies every value below
@@ -100,6 +100,8 @@ extends Resource
 @export_range(32, 1500, 8) var shot_range: float = 420.0
 ## Seconds between shots.
 @export_range(0.0, 5.0, 0.05) var shot_cooldown: float = 1.0
+## Short anticipation before the shot leaves your hand.
+@export_range(0.0, 0.3, 0.01) var shot_windup: float = 0.07
 
 @export_group("Flinch (getting hurt)")
 ## Seconds you can't steer after getting hurt.

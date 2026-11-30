@@ -15,7 +15,7 @@ extends Node2D
 @export_range(1, 3) var pick_tier: int = 1
 
 @export_group("HUD")
-@export_multiline var help_text: String = "Move: A/D   Jump: Space (hold in the air: parachute)   Down + Jump: drop through a platform\nPick: X / click (hit something in the air to pogo)   Shot: C (hold Up/W to fire up)   Dash: Shift / L\nTuning panel: P   Fullscreen: F   Post FX: O   Restart: R   Inventory: Tab"
+@export_multiline var help_text: String = "Move: A/D   Jump: Space (hold in the air: parachute)   Down + Jump: drop through a platform\nPick: X / click (hit something in the air to pogo)   Shot: C (hold Up/W to fire up)   Dash: Shift / L\nTuning panel: P   Fullscreen: F (Esc = window)   Post FX: O   Restart: R   Inventory: Tab"
 
 
 func _ready() -> void:

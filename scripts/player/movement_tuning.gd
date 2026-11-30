@@ -129,7 +129,7 @@ extends Resource
 
 @export_group("Camera")
 ## Zoom at the top of a jump/bounce (below 1 = zoom out). 1 = off.
-@export_range(0.5, 1.2, 0.01) var camera_apex_zoom: float = 0.85
+@export_range(0.5, 1.2, 0.01) var camera_apex_zoom: float = 0.78
 ## Counts as "the top" while vertical speed is below this.
 @export_range(0, 600, 5) var camera_apex_threshold: float = 160.0
 ## Only zoom after this long in the air.

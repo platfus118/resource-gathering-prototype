@@ -6,13 +6,13 @@
 script = ExtResource("1_18uy6")
 air_accel = 1100.0
 air_turn_accel = 1800.0
-bounce_velocity = 760.0
+bounce_velocity = 840.0
 bounce_gravity_multiplier = 1.0
 bounce_fall_gravity_multiplier = 1.5
 bounce_recovery_multiplier = 0.3
-bounce_horizontal_keep = 0.25
-bounce_control_lock_time = 0.16
-bounce_air_control_multiplier = 0.1
+bounce_horizontal_keep = 0.75
+bounce_control_lock_time = 0.12
+bounce_air_control_multiplier = 0.35
 bounce_control_ramp_time = 0.14
 bounce_apex_gravity_multiplier = 0.3
 bounce_apex_threshold = 110.0

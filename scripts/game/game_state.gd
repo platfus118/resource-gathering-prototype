@@ -103,9 +103,31 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	# F = fullscreen, Escape = back to a normal window.
+	# (Escape only does this while fullscreen, so it stays free for a pause
+	# menu or closing panels later.)
 	if event.is_action_pressed("toggle_fullscreen"):
-		var w := get_window()
-		w.mode = Window.MODE_WINDOWED if w.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
+		get_window().mode = Window.MODE_FULLSCREEN
+	elif event.is_action_pressed("exit_fullscreen") and _is_fullscreen():
+		_to_window()
+		get_viewport().set_input_as_handled()
+
+
+func _is_fullscreen() -> bool:
+	var m := get_window().mode
+	return m == Window.MODE_FULLSCREEN or m == Window.MODE_EXCLUSIVE_FULLSCREEN
+
+
+## A normal window, 2/3 of the screen, centred. (Setting an explicit size
+## matters: the project's window size override is 4K, which on a 1080p or
+## 1440p screen would come back as a window as big as the screen.)
+func _to_window() -> void:
+	var w := get_window()
+	w.mode = Window.MODE_WINDOWED
+	var screen := DisplayServer.screen_get_usable_rect(w.current_screen)
+	var size := Vector2i(screen.size * 2 / 3)
+	w.size = size
+	w.position = screen.position + (screen.size - size) / 2
 
 
 ## Fade out, swap scene, fade in. `spawn` = name of a Marker2D in the

@@ -214,7 +214,7 @@ extends CharacterBody2D
 @export_group("Camera")
 ## Zoom multiplier at the top of a jump or bounce. Below 1 = zooms OUT so
 ## you see more of what's ahead. 1 = off.
-@export var camera_apex_zoom: float = 0.85
+@export var camera_apex_zoom: float = 0.78
 ## Counts as "at the top" while vertical speed is below this (px/s).
 @export var camera_apex_threshold: float = 160.0
 ## Only zoom out after this long in the air (tiny hops stay still).
@@ -1013,6 +1013,8 @@ func _update_chute_visuals() -> void:
 	# (the charge left is shown by the ChuteGauge in the top-left UI)
 	_canopy.visible = _chute_open
 	_canopy.rotation = _chute_angle
+	# the harness sits on your BACK, near the top (behind where you face)
+	_canopy.position = Vector2(-facing * 9.0, -36.0)
 
 
 # ======================================================================

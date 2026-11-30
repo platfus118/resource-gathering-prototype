@@ -10,6 +10,7 @@ outline_size = 2
 outline_color = Color(0, 0, 0, 0.6)
 
 [node name="UI" type="CanvasLayer"]
+layer = 10
 
 [node name="HUD" type="Label" parent="."]
 offset_left = 14.0

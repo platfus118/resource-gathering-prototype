@@ -24,8 +24,8 @@ extends Node2D
 	set(v):
 		fit_to_tiles = v
 		_refresh()
-## The tile layers that define the level. Empty = the siblings named
-## "Walls" and "Platforms" are used.
+## The tile layers that define the level. Empty = every TileMapLayer in
+## the level.
 @export var layers: Array[TileMapLayer] = []
 ## Only used when fit_to_tiles is off: level size in tiles.
 @export var size_tiles: Vector2i = Vector2i(80, 40):
@@ -82,11 +82,11 @@ func _get_layers() -> Array[TileMapLayer]:
 	for l in layers:
 		if l:
 			out.append(l)
+	# none listed = every tile layer in the level, so a new layer you add
+	# (a second wall layer, a background layer...) counts too
 	if out.is_empty() and get_parent():
-		for n in ["Walls", "Platforms"]:
-			var l := get_parent().get_node_or_null(n) as TileMapLayer
-			if l:
-				out.append(l)
+		for l in get_parent().find_children("*", "TileMapLayer", true, false):
+			out.append(l)
 	if out.is_empty() and walls:
 		out.append(walls)
 	return out

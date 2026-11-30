@@ -9,7 +9,8 @@ extends StaticBody2D
 	set(v):
 		size_tiles = Vector2i(maxi(1, v.x), maxi(1, v.y))
 		_rebuild()
-@export var tile_size: int = 32:
+## Size of one tile in px. 0 = automatic: matches the level's Walls layer.
+@export var tile_size: int = 0:
 	set(v):
 		tile_size = v
 		_rebuild()
@@ -44,7 +45,7 @@ func _rebuild() -> void:
 		_area_shape.shape = RectangleShape2D.new()
 		_area.add_child(_area_shape)
 		add_child(_area)
-	var size := Vector2(size_tiles * tile_size)
+	var size := Vector2(size_tiles * _ts())
 	(_body_shape.shape as RectangleShape2D).size = size
 	_body_shape.position = size * 0.5
 	(_area_shape.shape as RectangleShape2D).size = size + Vector2.ONE * hurt_margin * 2
@@ -53,10 +54,10 @@ func _rebuild() -> void:
 
 
 func _draw() -> void:
-	var size := Vector2(size_tiles * tile_size)
+	var size := Vector2(size_tiles * _ts())
 	draw_rect(Rect2(Vector2.ZERO, size), block_color)
 	var h := 8.0
-	var step := tile_size * 0.5
+	var step := _ts() * 0.5
 	# points along all four edges
 	for i in int(size.x / step):
 		var x := i * step
@@ -66,3 +67,13 @@ func _draw() -> void:
 		var y := i * step
 		draw_colored_polygon(PackedVector2Array([Vector2(0, y), Vector2(-h, y + step * 0.5), Vector2(0, y + step)]), spike_color)
 		draw_colored_polygon(PackedVector2Array([Vector2(size.x, y), Vector2(size.x + h, y + step * 0.5), Vector2(size.x, y + step)]), spike_color)
+
+
+## The tile size in use: the Inspector value, or the level's Walls tiles.
+func _ts() -> int:
+	if tile_size > 0:
+		return tile_size
+	var walls := owner.get_node_or_null("Walls") as TileMapLayer if owner else null
+	if walls and walls.tile_set:
+		return walls.tile_set.tile_size.x
+	return 32

@@ -46,6 +46,11 @@ spawn point, the Player, the UI and the tuning panel already set up.
    the camera stops at that outline, falling past it respawns you, and the
    `Background` rectangle stretches to fill it. (Untick `fit_to_tiles` on
    LevelBounds to type a fixed size instead.)
+   **Tile size:** levels use `level/tileset_64.tres` (64px tiles: rock wall,
+   wooden platform, bumpy back wall, plain back wall, plain solid wall). The
+   older `level/tileset.tres` is the 32px set the test course uses. Swapping
+   a level's tileset is just the `Tile Set` field on its Walls and Platforms
+   layers; no code depends on the tile size (spikes read it from Walls).
 2. **Walls and floors:** select the `Walls` TileMapLayer, open the
    **TileMap** panel at the bottom, pick the grey rock tile and paint.
    **Platforms:** select the `Platforms` layer and paint the wooden tile:
@@ -365,7 +370,7 @@ scripts/
 - **Grain, vignette, chromatic aberration:** one shader, `resources/shaders/post_fx.gdshader`,
   drawn by the `PostFX` autoload (`scenes/post_fx.tscn`). Open that scene, select **Effect**,
   and tune the values under Material > Shader Parameters. Each one has a 0 = off.
-  It sits on CanvasLayer 90: above the game and UI, below the scene-fade (100) so fades stay clean black.
+  It sits on CanvasLayer 2: above the game world but BELOW the UI (layer 10), combo text and tuning panel, so text stays crisp and readable.
 - **Why one full-screen shader:** it reads back the finished frame (`hint_screen_texture`)
   and adjusts it in one pass, which is cheap and means nothing in the game needs to know about it.
 

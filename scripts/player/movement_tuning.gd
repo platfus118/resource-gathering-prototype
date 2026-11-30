@@ -128,16 +128,18 @@ extends Resource
 @export_range(0, 400, 5) var bounce_apex_threshold: float = 80.0
 
 @export_group("Camera")
-## Zoom at the top of a jump/bounce (below 1 = zoom out). 1 = off.
+## Most the camera zooms out on a big climb (below 1 = zoom out). 1 = off.
 @export_range(0.5, 1.2, 0.01) var camera_apex_zoom: float = 0.78
-## Counts as "the top" while vertical speed is below this.
-@export_range(0, 600, 5) var camera_apex_threshold: float = 160.0
-## Only zoom after this long in the air.
-@export_range(0.0, 1.0, 0.01) var camera_min_air_time: float = 0.2
-@export_range(0.1, 10.0, 0.1) var camera_zoom_out_speed: float = 4.0
-## Seconds it stays zoomed out after the top before easing back in.
-@export_range(0.0, 2.0, 0.05) var camera_zoom_hold: float = 0.25
-@export_range(0.1, 10.0, 0.1) var camera_zoom_in_speed: float = 1.8
+## Climb (px above where you left the ground) before any zoom. Normal jump ~100.
+@export_range(0, 800, 5) var camera_zoom_start_height: float = 130.0
+## Climb (px) that gives the full zoom out.
+@export_range(50, 1500, 10) var camera_zoom_full_height: float = 380.0
+## Seconds to ease out (higher = gentler).
+@export_range(0.05, 3.0, 0.05) var camera_zoom_out_time: float = 0.7
+## Seconds it stays zoomed out after you land.
+@export_range(0.0, 2.0, 0.05) var camera_zoom_hold: float = 0.35
+## Seconds to ease back in.
+@export_range(0.05, 3.0, 0.05) var camera_zoom_in_time: float = 0.9
 
 @export_group("Secondary shot")
 ## Speed of the thrown blade (px/s).

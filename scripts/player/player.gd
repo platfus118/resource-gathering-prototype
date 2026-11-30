@@ -212,18 +212,22 @@ extends CharacterBody2D
 @export var bounce_apex_threshold: float = 80.0
 
 @export_group("Camera")
-## Zoom multiplier at the top of a jump or bounce. Below 1 = zooms OUT so
-## you see more of what's ahead. 1 = off.
+## Most the camera zooms out on a big climb (below 1 = zoom OUT so you see
+## more of what's ahead). 1 = off.
 @export var camera_apex_zoom: float = 0.78
-## Counts as "at the top" while vertical speed is below this (px/s).
-@export var camera_apex_threshold: float = 160.0
-## Only zoom out after this long in the air (tiny hops stay still).
-@export var camera_min_air_time: float = 0.2
-## How fast it zooms out / back in (higher = snappier).
-@export var camera_zoom_out_speed: float = 4.0
-## Seconds it stays zoomed out after the top before easing back.
-@export var camera_zoom_hold: float = 0.25
-@export var camera_zoom_in_speed: float = 1.8
+## You must climb this high above where you left the ground (px) before
+## the camera starts zooming out. A normal jump climbs about 100 px, so
+## plain jumps don't move the camera.
+@export var camera_zoom_start_height: float = 130.0
+## Climbing this high (px) gives the full zoom out. In between, the zoom
+## grows with the climb, so a small pogo = a little zoom, a chain = full.
+@export var camera_zoom_full_height: float = 380.0
+## Seconds to settle when zooming out (higher = slower, gentler).
+@export var camera_zoom_out_time: float = 0.7
+## Seconds it stays zoomed out after you land, before easing back in.
+@export var camera_zoom_hold: float = 0.35
+## Seconds to settle when zooming back in.
+@export var camera_zoom_in_time: float = 0.9
 
 @export_group("Plop (falling)")
 ## A drop taller than this (px) is a hard landing: you plop flat, and some
@@ -373,10 +377,13 @@ var _chute_open_time := 0.0        # seconds since the canopy opened
 var _chute_angle := 0.0            # canopy tilt, radians (0 = straight up)
 var _chute_ang_vel := 0.0
 var _bounce_lock_timer := 0.0      # > 0 = steering is limited after a pogo
-var _air_time := 0.0
 var _base_zoom := Vector2.ONE
 var _camera: Camera2D
 var _zoom_hold := 0.0
+var _ground_y := 0.0     # where you last stood (for the camera climb)
+var _climb := 0.0       # highest climb above that, this time in the air
+var _zoom := 1.0        # current zoom multiplier (1 = normal)
+var _zoom_vel := 0.0    # its speed, for the smooth ease in and out
 
 # Tool rotation keyframes, in degrees. 0 = handle pointing straight down,
 # angles go clockwise, so 270 = pointing forward, 180 = straight up.
@@ -1447,26 +1454,56 @@ func _update_visuals(delta: float) -> void:
 		charge_bar.visible = false
 
 
-## Apex zoom: near the top of a jump or bounce the camera eases out a bit,
-## so you can see the next veins/challenges, then eases back in.
-## WHY at the apex: that's when you're deciding where to go next, and the
-## moment you're moving slowest, so the zoom doesn't fight fast motion.
+## Climb zoom: the higher you get above the ground you left, the more the
+## camera eases out, so a big pogo chain or a tall climb shows you more of
+## the room, and ordinary jumps leave the camera alone.
+##
+## WHY by height climbed (and not "at the top of any jump", as before):
+## height is what you're actually DOING. A plain jump barely leaves the
+## ground, so it shouldn't move the camera; three pogos in a row take you
+## high up, and that's when seeing further helps. Chained bounces keep
+## adding up because the climb only resets when you land.
+##
+## WHY a spring ("smooth damp") instead of the old lerp: a lerp moves
+## fastest in its very first frame, which is what felt like a jolt. The
+## spring starts slow, speeds up, then settles: an ease in AND out, like a
+## camera operator would do it. The *_time values are roughly how long it
+## takes to arrive.
 func _update_camera_zoom(delta: float) -> void:
 	if _camera == null:
 		_camera = get_node_or_null("Camera2D") as Camera2D
 		if _camera == null:
 			return
 		_base_zoom = _camera.zoom
-	_air_time = 0.0 if is_on_floor() else _air_time + delta
-	var at_apex := _air_time >= camera_min_air_time and absf(velocity.y) < camera_apex_threshold
-	if at_apex:
-		_zoom_hold = camera_zoom_hold
-	else:
+	var target := 1.0
+	if is_on_floor() or _dead:
+		_ground_y = global_position.y
+		_climb = 0.0
 		_zoom_hold -= delta
-		at_apex = _zoom_hold > 0.0 and not is_on_floor()
-	var target := _base_zoom * (camera_apex_zoom if at_apex else 1.0)
-	var speed := camera_zoom_out_speed if at_apex else camera_zoom_in_speed
-	_camera.zoom = _camera.zoom.lerp(target, 1.0 - exp(-speed * delta))
+	else:
+		_climb = maxf(_climb, _ground_y - global_position.y)
+		_zoom_hold = camera_zoom_hold
+	var span := maxf(1.0, camera_zoom_full_height - camera_zoom_start_height)
+	var amount := smoothstep(0.0, 1.0, (_climb - camera_zoom_start_height) / span)
+	if amount > 0.0:
+		target = lerpf(1.0, camera_apex_zoom, amount)
+	elif _zoom_hold > 0.0:
+		target = minf(_zoom, 1.0)   # just landed: hold where we are a moment
+	var t := camera_zoom_out_time if target < _zoom else camera_zoom_in_time
+	_zoom = _smooth_damp(_zoom, target, maxf(0.05, t), delta)
+	_camera.zoom = _base_zoom * _zoom
+
+
+## Spring that moves `cur` towards `target`, taking about `time` seconds,
+## easing in and out (no overshoot). Keeps its speed in _zoom_vel.
+func _smooth_damp(cur: float, target: float, time: float, delta: float) -> float:
+	var omega := 2.0 / time
+	var x := omega * delta
+	var decay := 1.0 / (1.0 + x + 0.48 * x * x + 0.235 * x * x * x)
+	var change := cur - target
+	var temp := (_zoom_vel + omega * change) * delta
+	_zoom_vel = (_zoom_vel - omega * temp) * decay
+	return target + (change + temp) * decay
 
 
 ## A small ring over your head that fills while the shot (C) recharges.

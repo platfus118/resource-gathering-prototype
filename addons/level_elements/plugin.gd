@@ -1,9 +1,10 @@
 ## Level Elements editor plugin.
 ##
-## WHAT IT DOES: adds a dock (a panel in the editor, next to the Inspector)
-## that lists every scene in res://elements/. Click one and it's placed in
-## the level you have open, at the centre of the 2D view, snapped to the grid,
-## under a node called "Elements" (made for you if it's missing).
+## WHAT IT DOES: adds the "Elements Shelf" (a panel under the Inspector)
+## that lists every scene in res://elements/. DRAG one into the 2D view to
+## drop it where you let go, or CLICK it to place it at the centre of the
+## view. Clicked ones are snapped to the grid and go under a node called
+## "Elements" (made for you if it's missing).
 ## Ctrl+Z undoes it like any other edit.
 ##
 ## WHY a plugin and not just dragging from the FileSystem dock? Dragging works
@@ -20,9 +21,10 @@ var _dock: Control
 
 func _enter_tree() -> void:
 	_dock = preload("res://addons/level_elements/dock.gd").new()
-	_dock.name = "Level Elements"
+	# Its own panel under the Inspector (not a tab hidden behind it).
+	_dock.name = "Elements Shelf"
 	_dock.plugin = self
-	add_control_to_dock(DOCK_SLOT_RIGHT_UL, _dock)
+	add_control_to_dock(DOCK_SLOT_RIGHT_BL, _dock)
 
 
 func _exit_tree() -> void:

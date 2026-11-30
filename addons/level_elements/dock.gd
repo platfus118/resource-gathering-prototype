@@ -19,7 +19,7 @@ var _hint: Label
 func _ready() -> void:
 	add_theme_constant_override("separation", 6)
 	var title := Label.new()
-	title.text = "Click to place at the centre of the view"
+	title.text = "Drag an element into the level, or click it to drop it at the centre of the view."
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD
 	add_child(title)
 
@@ -78,6 +78,10 @@ func _rebuild() -> void:
 		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 		b.expand_icon = true
 		b.pressed.connect(_place.bind(path))
+		# Dragging a button looks to Godot exactly like dragging the .tscn
+		# from the FileSystem dock, so the 2D view drops it where you let go
+		# (under the selected node: select "Elements" first to keep it tidy).
+		b.set_drag_forwarding(_drag_file.bind(path, b), Callable(), Callable())
 		_grid.add_child(b)
 		# a thumbnail of the scene, rendered by the editor in the background
 		EditorInterface.get_resource_previewer().queue_resource_preview(path, self, "_on_preview", b)
@@ -90,6 +94,13 @@ func _rebuild() -> void:
 	pair.pressed.connect(_place_pair)
 	_grid.add_child(pair)
 	_hint.text = "%d elements in %s" % [_grid.get_child_count(), ELEMENT_DIR]
+
+
+func _drag_file(_at: Vector2, path: String, button: Button) -> Variant:
+	var preview := Label.new()
+	preview.text = button.text
+	button.set_drag_preview(preview)
+	return {"type": "files", "files": [path], "from": button}
 
 
 func _on_preview(_path: String, preview: Texture2D, _thumb: Texture2D, button: Variant) -> void:

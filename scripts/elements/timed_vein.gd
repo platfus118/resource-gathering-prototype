@@ -20,6 +20,8 @@ extends OreNode
 @export_range(0.0, 20.0, 0.05) var time_offset: float = 0.0
 ## Starts flickering this many seconds before switching off.
 @export_range(0.0, 2.0, 0.05) var warn_time: float = 0.35
+## The countdown ring around the vein (off = only the flicker warns you).
+@export var show_timer_ring: bool = false
 @export var ring_color: Color = Color(1.0, 0.85, 0.4, 0.8)
 
 var _clock := 0.0
@@ -71,6 +73,8 @@ func _switch_look(on: bool) -> void:
 
 
 func _draw() -> void:
+	if not show_timer_ring:
+		return
 	# a ring that empties as the phase runs out (bright = on, dim = off)
 	var r := radius + 9.0
 	draw_arc(Vector2.ZERO, r, 0, TAU, 32, Color(0, 0, 0, 0.35), 3.0)

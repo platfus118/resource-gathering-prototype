@@ -20,7 +20,8 @@ enum Facing { UP, DOWN, LEFT, RIGHT }
 	set(v):
 		facing = v
 		_rebuild()
-@export var tile_size: int = 32:
+## Size of one tile in px. 0 = automatic: matches the level's Walls layer.
+@export var tile_size: int = 0:
 	set(v):
 		tile_size = v
 		_rebuild()
@@ -62,9 +63,9 @@ func _rebuild() -> void:
 
 ## The rectangle the spikes occupy, in local pixels.
 func _strip_rect() -> Rect2:
-	var L := float(length_tiles * tile_size)
+	var L := float(length_tiles * _ts())
 	var h := float(spike_height)
-	var t := float(tile_size)
+	var t := float(_ts())
 	match facing:
 		Facing.UP:    return Rect2(0, t - h, L, h)
 		Facing.DOWN:  return Rect2(0, 0, L, h)
@@ -100,3 +101,13 @@ func _draw() -> void:
 				tip = Vector2(r.end.x, a.y + step * 0.5)
 		draw_colored_polygon(PackedVector2Array([a, tip, b]), color)
 		draw_polyline(PackedVector2Array([a, tip, b]), color.darkened(0.45), 1.0)
+
+
+## The tile size in use: the Inspector value, or the level's Walls tiles.
+func _ts() -> int:
+	if tile_size > 0:
+		return tile_size
+	var walls := owner.get_node_or_null("Walls") as TileMapLayer if owner else null
+	if walls and walls.tile_set:
+		return walls.tile_set.tile_size.x
+	return 32

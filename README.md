@@ -40,18 +40,29 @@ bounds puts you back on the spawn point.
 Start from `scenes/blank_level.tscn` (FileSystem > right click > Duplicate,
 give it a name): an empty 60x34-tile room with a floor, border walls, a
 spawn point, the Player, the UI and the tuning panel already set up.
-1. **Size:** select `LevelBounds`. Set `size_tiles` (it draws the outline and
-   a faint grid in the editor). **Paint border walls** closes the edges in one
-   click. In the game it also stops the camera at the edges.
+1. **Size = what you paint.** `LevelBounds` draws an orange outline around
+   every tile on the Walls and Platforms layers, so to make the level bigger
+   you just paint further out (the label shows the size in tiles). In the game
+   the camera stops at that outline, falling past it respawns you, and the
+   `Background` rectangle stretches to fill it. (Untick `fit_to_tiles` on
+   LevelBounds to type a fixed size instead.)
+   **Tile size:** levels use `level/tileset_64.tres` (64px tiles: rock wall,
+   wooden platform, bumpy back wall, plain back wall, plain solid wall). The
+   older `level/tileset.tres` is the 32px set the test course uses. Swapping
+   a level's tileset is just the `Tile Set` field on its Walls and Platforms
+   layers; no code depends on the tile size (spikes read it from Walls).
 2. **Walls and floors:** select the `Walls` TileMapLayer, open the
    **TileMap** panel at the bottom, pick the grey rock tile and paint.
    **Platforms:** select the `Platforms` layer and paint the wooden tile:
    you can jump up through them and Down + Jump drops through.
    Why two layers: platforms sit on their own physics layer (7), so
    dropping through one can never drop you through a wall.
-3. **Elements:** the **Level Elements** dock (top right, next to Scene)
-   has a button for each scene in `elements/`. Click one and it lands in the
-   middle of your view, snapped to the grid, under `Elements`. Ctrl+Z undoes.
+3. **Elements:** the **Elements Shelf** panel (right side, under the
+   Inspector) has a button for each scene in `elements/`. **Drag** one into
+   the 2D view to drop it where you let go (select `Elements` in the Scene
+   tree first so it lands under it), or **click** it to drop it at the centre
+   of the view, snapped to the grid. Ctrl+Z undoes. Pan the 2D view with the
+   middle mouse button, Space + drag, or two fingers on a trackpad.
    **Snap selected to grid** tidies things up. Turn on the editor's own grid
    snap too (the magnet icons in the 2D toolbar; set the grid step to 32 or 16
    in the ⋮ menu next to them) so dragging snaps.
@@ -359,7 +370,7 @@ scripts/
 - **Grain, vignette, chromatic aberration:** one shader, `resources/shaders/post_fx.gdshader`,
   drawn by the `PostFX` autoload (`scenes/post_fx.tscn`). Open that scene, select **Effect**,
   and tune the values under Material > Shader Parameters. Each one has a 0 = off.
-  It sits on CanvasLayer 90: above the game and UI, below the scene-fade (100) so fades stay clean black.
+  It sits on CanvasLayer 2: above the game world but BELOW the UI (layer 10), combo text and tuning panel, so text stays crisp and readable.
 - **Why one full-screen shader:** it reads back the finished frame (`hint_screen_texture`)
   and adjusts it in one pass, which is cheap and means nothing in the game needs to know about it.
 

@@ -5,19 +5,19 @@
 
 [sub_resource type="ShaderMaterial" id="mat"]
 shader = ExtResource("2")
-shader_parameter/grain_amount = 0.045
+shader_parameter/grain_amount = 0.02
 shader_parameter/grain_size = 1.0
 shader_parameter/grain_fps = 24.0
-shader_parameter/vignette_strength = 0.38
+shader_parameter/vignette_strength = 0.22
 shader_parameter/vignette_radius = 0.85
 shader_parameter/vignette_softness = 0.6
-shader_parameter/aberration_px = 1.4
+shader_parameter/aberration_px = 0.6
 shader_parameter/aberration_start = 0.3
 shader_parameter/dither_levels = 24.0
-shader_parameter/dither_strength = 1.0
+shader_parameter/dither_strength = 0.4
 
 [node name="PostFX" type="CanvasLayer"]
-layer = 90
+layer = 2
 script = ExtResource("1")
 
 [node name="Effect" type="ColorRect" parent="."]

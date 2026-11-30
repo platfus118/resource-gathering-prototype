@@ -50,6 +50,7 @@ func _rebuild() -> void:
 		return
 	if _area == null:
 		_area = HazardArea.new()
+		_area.kills = true   # ground spikes kill; spike blocks and enemies only stagger
 		_shape = CollisionShape2D.new()
 		_shape.shape = RectangleShape2D.new()
 		_area.add_child(_shape)

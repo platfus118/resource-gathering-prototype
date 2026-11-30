@@ -10,6 +10,9 @@ extends Area2D
 
 ## Off = harmless (e.g. a stunned enemy).
 @export var active: bool = true
+## On = touching it KILLS (ground spikes). Off = it only makes you flinch
+## (enemies, spike blocks).
+@export var kills: bool = false
 
 
 func _ready() -> void:
@@ -22,5 +25,7 @@ func _physics_process(_delta: float) -> void:
 	if not active:
 		return
 	for body in get_overlapping_bodies():
-		if body.has_method("take_damage"):
+		if kills and body.has_method("die"):
+			body.die()
+		elif body.has_method("take_damage"):
 			body.take_damage(global_position)

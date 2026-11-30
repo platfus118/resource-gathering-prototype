@@ -1,4 +1,4 @@
-## TuningPanel (F3): sliders for every value in the Player's MovementTuning,
+## TuningPanel (P): sliders for every value in the Player's MovementTuning,
 ## while you play. Changes apply instantly. "Save" writes them into the
 ## .tres file, so they're still there next time (and in the editor).
 ##
@@ -57,7 +57,7 @@ func _build_shell() -> void:
 	var v := VBoxContainer.new()
 	_panel.add_child(v)
 	var title := Label.new()
-	title.text = "Movement tuning (F3 to hide)"
+	title.text = "Movement tuning (P to hide)"
 	v.add_child(title)
 
 	var top := HBoxContainer.new()

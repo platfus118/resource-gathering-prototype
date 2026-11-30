@@ -216,6 +216,23 @@ extends CharacterBody2D
 @export var shot_speed: float = 900.0
 @export var shot_range: float = 420.0
 @export var shot_cooldown: float = 1.0
+## A short anticipation before the blade leaves your hand (like the pick's
+## windup, but shorter). Up/W is read when it fires, so you can still aim.
+@export var shot_windup: float = 0.07
+
+# ======================================================================
+#  DEATH: painted spike tiles (and the Spikes element) kill you. You fly
+#  off screen like a ragdoll, then a prompt asks you to press R.
+# ======================================================================
+@export_group("Death")
+## The launch when you die (x away from where you were facing, y up).
+@export var death_launch: Vector2 = Vector2(220, 560)
+## Spin speed while flying off (degrees per second).
+@export var death_spin: float = 720.0
+## Seconds before the "press R" prompt appears.
+@export var death_prompt_delay: float = 0.6
+## Physics layer bit of the paintable spike tiles (layer 8).
+const SPIKE_TILE_BIT := 128
 
 # ======================================================================
 #  FLINCH: what "damage" does for now (there is no HP yet).
@@ -292,6 +309,11 @@ var _canopy: Polygon2D
 var _shot_timer := 0.0             # cooldown left
 var _flinch_timer := 0.0           # controls locked while > 0
 var _invuln_timer := 0.0           # can't be hurt while > 0
+var _shot_windup_timer := 0.0      # > 0 = a shot is about to fire
+var _dead := false
+var _dead_timer := 0.0
+var _saved_mask := 0
+var _death_prompt: CanvasLayer
 
 # Tool rotation keyframes, in degrees. 0 = handle pointing straight down,
 # angles go clockwise, so 270 = pointing forward, 180 = straight up.
@@ -325,7 +347,7 @@ func _ready() -> void:
 
 
 ## Copies every value of the `tuning` resource onto the Player variable
-## with the same name. Called at start, and by the Tuning panel (F3)
+## with the same name. Called at start, and by the Tuning panel (P)
 ## every time you move a slider.
 ## WHY copy instead of reading tuning.max_speed everywhere? The rest of
 ## this script (and Tal's mine, which has no tuning file) keeps working
@@ -347,6 +369,14 @@ func apply_tuning() -> void:
 
 ## Puts you back at the spawn point with everything reset (no fade).
 func respawn() -> void:
+	if _dead:
+		_dead = false
+		collision_mask = _saved_mask
+		visual.rotation = 0.0
+		if is_instance_valid(_death_prompt):
+			_death_prompt.queue_free()
+	_invuln_timer = 0.0
+	_shot_windup_timer = 0.0
 	global_position = _spawn_point
 	velocity = Vector2.ZERO
 	_fall_peak_y = global_position.y
@@ -397,6 +427,81 @@ func is_flinching() -> bool:
 	return _flinch_timer > 0.0
 
 
+func is_dead() -> bool:
+	return _dead
+
+
+## Killed (spike tiles, the Spikes element): you're launched up and spin off
+## the bottom of the screen with no collisions, then "press R" shows up.
+## WHY no collisions: the body falls through everything, so the ragdoll can
+## never get stuck on a ledge and the camera (clamped to the level) lets it
+## drop out of view.
+func die() -> void:
+	if _dead:
+		return
+	_dead = true
+	_dead_timer = 0.0
+	_saved_mask = collision_mask
+	collision_mask = 0
+	attack_state = AttackState.NONE
+	_dash_timer = 0.0
+	_flinch_timer = 0.0
+	_chute_open = false
+	_shot_windup_timer = 0.0
+	velocity = Vector2(-facing * death_launch.x, -death_launch.y)
+	visual.modulate = Color(1, 0.35, 0.35)
+	visual.scale = Vector2(1.3, 0.7)
+	FX.shake(0.5)
+	FX.hitstop(0.12)
+
+
+func _update_dead(delta: float) -> void:
+	_dead_timer += delta
+	velocity.y = minf(velocity.y + gravity * delta, max_fall_speed * 1.5)
+	global_position += velocity * delta
+	visual.rotation += deg_to_rad(death_spin) * delta * signf(velocity.x if velocity.x != 0.0 else 1.0)
+	visual.scale = visual.scale.lerp(Vector2.ONE, 1.0 - exp(-8.0 * delta))
+	_canopy.visible = false
+	charge_bar.visible = false
+	if _dead_timer >= death_prompt_delay and not is_instance_valid(_death_prompt):
+		_show_death_prompt()
+
+
+func _show_death_prompt() -> void:
+	_death_prompt = CanvasLayer.new()
+	_death_prompt.layer = 40
+	var label := Label.new()
+	label.text = "Ouch!  Press R to try again"
+	var ls := LabelSettings.new()
+	ls.font_size = 40
+	ls.outline_size = 6
+	ls.outline_color = Color.BLACK
+	label.label_settings = ls
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.set_anchors_preset(Control.PRESET_FULL_RECT)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_death_prompt.add_child(label)
+	add_child(_death_prompt)
+	label.scale = Vector2(1.3, 1.3)
+	label.pivot_offset = get_viewport_rect().size * 0.5
+	label.create_tween().tween_property(label, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## Are we touching a painted spike tile? Spike tiles sit on physics layer 8,
+## which the Player doesn't collide with (so they don't block you); we just
+## ask the physics engine whether our body shape overlaps one.
+func _touching_spike_tiles() -> bool:
+	var cs := get_node_or_null("CollisionShape2D") as CollisionShape2D
+	if cs == null:
+		return false
+	var q := PhysicsShapeQueryParameters2D.new()
+	q.shape = cs.shape
+	q.transform = cs.global_transform
+	q.collision_mask = SPIKE_TILE_BIT
+	return not get_world_2d().direct_space_state.intersect_shape(q, 1).is_empty()
+
+
 ## Light radius (and anything else that follows upgrades).
 func _apply_progress() -> void:
 	var light := get_node_or_null("Light")
@@ -429,16 +534,31 @@ func _physics_process(delta: float) -> void:
 		_update_plopped(delta, input_x)
 		return
 
+	# ------------------------------------------- dead: ragdoll
+	if _dead:
+		_update_dead(delta)
+		return
+	if _touching_spike_tiles():
+		die()
+		return
+
 	# ------------------------------------------- hurt: flinch
 	_invuln_timer -= delta
 	_shot_timer -= delta
 	if _flinch_timer > 0.0:
+		_shot_windup_timer = 0.0
 		_update_flinch(delta)
 		return
 
 	# ------------------------------------------- secondary shot
-	if shot_enabled and Input.is_action_just_pressed("shoot") and _shot_timer <= 0.0:
-		_shoot()
+	if shot_enabled and Input.is_action_just_pressed("shoot") and _shot_timer <= 0.0 and _shot_windup_timer <= 0.0:
+		_shot_timer = shot_cooldown
+		_shot_windup_timer = maxf(shot_windup, 0.0001)
+		visual.scale = Vector2(0.92, 1.08)   # tiny pull-back = anticipation
+	if _shot_windup_timer > 0.0:
+		_shot_windup_timer -= delta
+		if _shot_windup_timer <= 0.0:
+			_shoot()
 
 	# ------------------------------------------- dash
 	if Input.is_action_just_pressed("dash") and GameState.has_dash and _dash_ready and attack_state == AttackState.NONE:
@@ -568,7 +688,10 @@ func _physics_process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("reset_level"):
-		get_tree().reload_current_scene()
+		if _dead:
+			respawn()   # after a death, R puts you back at the spawn point
+		else:
+			get_tree().reload_current_scene()
 
 
 # ======================================================================
@@ -989,7 +1112,6 @@ func catch_boomerang() -> void:
 #  SECONDARY SHOT + FLINCH
 # ======================================================================
 func _shoot() -> void:
-	_shot_timer = shot_cooldown
 	var dir := Vector2(facing, 0.0)
 	if Input.is_action_pressed("aim_up"):
 		dir = Vector2.UP

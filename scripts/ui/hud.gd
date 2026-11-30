@@ -18,7 +18,7 @@ func _process(_delta: float) -> void:
 		return
 	var s := "Move: A/D   Jump: Space (in air: hold to glide, on a ledge: S/Down + jump drops through)   Attack: X / Left click   Pick up: Z (hold)\n"
 	s += "Hit a vein in mid-air to pogo up. Each vein gives ore ONCE per set; touching the floor ends the set.\n"
-	s += "Camp: Up/W for the skill tree.   Inventory: Tab   Restart: R   F11 fullscreen"
+	s += "Camp: Up/W for the skill tree.   Inventory: Tab   Restart: R   F: fullscreen"
 	if GameState.has_dash:
 		s += "   Dash: Shift / L"
 	if player:

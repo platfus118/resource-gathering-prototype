@@ -13,6 +13,7 @@
 [ext_resource type="Resource" path="res://tuning/default.tres" id="9_3p6yc"]
 [ext_resource type="PackedScene" path="res://scenes/ui.tscn" id="10_tqmxr"]
 [ext_resource type="Script" uid="uid://cvs06axxt14eq" path="res://scripts/ui/tuning_panel.gd" id="11_47hln"]
+[ext_resource type="PackedScene" path="res://elements/hooded_figure.tscn" id="12_hood"]
 
 [node name="BlankLevel" type="Node2D" unique_id=1309780558]
 script = ExtResource("1_e3j45")
@@ -79,6 +80,9 @@ ring_color = Color(1, 0.85, 0.4, 0.8)
 
 [node name="SpikedPotato" parent="Elements" unique_id=1683112030 instance=ExtResource("8_lrisr")]
 position = Vector2(1396, 597)
+
+[node name="HoodedFigure" parent="Elements" unique_id=1418820303 instance=ExtResource("12_hood")]
+position = Vector2(1880, 384)
 
 [node name="Player" parent="." unique_id=934499943 instance=ExtResource("6_hdb3h")]
 position = Vector2(256, 1024)

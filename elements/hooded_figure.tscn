@@ -1,0 +1,10 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/elements/npc.gd" id="1"]
+
+[node name="HoodedFigure" type="Node2D"]
+script = ExtResource("1")
+npc_name = "Shady Hooded Guy"
+lines = PackedStringArray("[wave amp=24 freq=2]Pssst...[/wave] [wave amp=14 freq=1.5]Legends say that if one presses [color=#ffd27a]N[/color], he may be faced with a greater challenge...[/wave]")
+look = 2
+facing = -1

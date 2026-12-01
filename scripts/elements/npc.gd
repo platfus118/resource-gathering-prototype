@@ -20,7 +20,7 @@
 class_name NPC
 extends Node2D
 
-enum Look { CRYING_GIRL, DIGGY_DOG }
+enum Look { CRYING_GIRL, DIGGY_DOG, HOODED_FIGURE }
 
 ## Name shown on top of the dialogue box.
 @export var npc_name: String = "Someone"
@@ -110,11 +110,22 @@ func _end() -> void:
 		_player.talking = false
 
 
+## Leaving the level mid-conversation (N, or a restart): the text is on
+## the screen layer, not in the level, so fade it out ourselves.
+func _exit_tree() -> void:
+	if _box:
+		_box.close()
+		_box = null
+
+
 func _draw() -> void:
-	if look == Look.CRYING_GIRL:
-		_draw_girl()
-	else:
-		_draw_dog()
+	match look:
+		Look.CRYING_GIRL:
+			_draw_girl()
+		Look.DIGGY_DOG:
+			_draw_dog()
+		Look.HOODED_FIGURE:
+			_draw_hooded()
 	# "E" prompt while you can talk
 	if not Engine.is_editor_hint() and _box == null and _in_range(talk_range):
 		var p := Vector2(0, -92 + sin(_t * 4.0) * 3.0)
@@ -187,3 +198,36 @@ func _draw_dog() -> void:
 	# miner's helmet + lamp
 	draw_arc(h + Vector2(0, -3), 9, PI, TAU, 12, Color(0.95, 0.75, 0.15), 5.0)
 	draw_circle(h + Vector2(6 * f, -9), 2.5, Color(1.0, 1.0, 0.7))
+
+
+## A tall cloaked figure, hood up, two small glowing eyes. Sways a little
+## and leans in while talking ("pssst").
+func _draw_hooded() -> void:
+	var f := float(facing)
+	var sway := sin(_t * 1.6) * 1.5
+	var lean := 4.0 * f if _box else 0.0
+	var cloak := Color(0.21, 0.17, 0.27)
+	var edge := Color(0.42, 0.35, 0.5)
+	var top := Vector2(sway + lean, -78)
+	# cloak: a long triangle-ish shape with a ragged hem
+	draw_colored_polygon(PackedVector2Array([top + Vector2(-9, 10), top + Vector2(9, 10),
+		Vector2(17, -4), Vector2(12, 0), Vector2(6, -3), Vector2(0, 0), Vector2(-6, -3),
+		Vector2(-12, 0), Vector2(-17, -4)]), cloak)
+	draw_line(top + Vector2(9, 10), Vector2(17, -4), edge, 2.0)
+	draw_line(top + Vector2(-9, 10), Vector2(-17, -4), edge, 2.0)
+	# hood, pointed at the back
+	var hood := top + Vector2(0, 8)
+	draw_circle(hood, 13, cloak)
+	draw_colored_polygon(PackedVector2Array([hood + Vector2(-6 * f, -12), hood + Vector2(-17 * f, -8),
+		hood + Vector2(-9 * f, 2)]), cloak)
+	# the dark opening of the hood + glowing eyes (they blink now and then)
+	draw_circle(hood + Vector2(4 * f, 2), 8, Color(0.04, 0.03, 0.06))
+	var blink := fmod(_t, 3.7) < 0.12
+	if not blink:
+		var glow := Color(1.0, 0.85, 0.4)
+		draw_circle(hood + Vector2(2 * f, 1), 1.6, glow)
+		draw_circle(hood + Vector2(7 * f, 1), 1.6, glow)
+	# a bony hand poking out, beckoning while talking
+	if _box:
+		var hand := Vector2(13 * f + lean, -44 + sin(_t * 6.0) * 2.0)
+		draw_circle(hand, 3.0, Color(0.75, 0.7, 0.62))

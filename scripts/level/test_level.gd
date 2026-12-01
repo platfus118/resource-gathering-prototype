@@ -32,10 +32,31 @@ extends Node2D
 @export var pick_item: ItemData = preload("res://items/test_pickaxe.tres")
 
 @export_group("HUD")
-@export_multiline var help_text: String = "Move: A/D   Jump: Space (hold in the air: parachute)   Down + Jump: drop through a platform\nPick: X / click (hit something in the air to pogo)   Shot: C (hold Up/W to fire up)   Dash: Shift / L\nTuning panel: P   Fullscreen: F (Esc = window)   Post FX: O   Restart: R   Switch level: N   Inventory: Tab"
+## The controls card (top left). It fades out after `help_visible_time`
+## seconds; H brings it back (and hides it again).
+@export_multiline var help_text: String = "Move  A / D        Jump  Space  (hold in the air: parachute)        Drop through  S + Space\nPick  X / click  (hit things in mid-air to pogo)        Shot  C  (hold W to aim up)        Dash  Shift\nTalk  E        Restart  R        Next level  N        Fullscreen  F  (Esc: window)        Controls  H"
+## Extra line shown only when you run from the Godot editor (dev keys).
+@export_multiline var dev_help_text: String = "Dev (editor only):  P tuning panel   Tab inventory   O post FX"
+## Seconds the controls card stays before fading. 0 = always visible.
+@export var help_visible_time: float = 10.0
+
+@export_group("Build")
+## Off = in an exported build the dev keys (P tuning, Tab inventory,
+## T debug tree) do nothing and the tuning panel is gone. In the editor
+## they always work, so you keep your tools while you make levels.
+@export var dev_tools_in_build: bool = false
 
 
 func _ready() -> void:
+	# WHY OS.has_feature("editor"): it's true only when you press Play in
+	# Godot. An exported game (what your friend runs) doesn't have it, so
+	# this is how the same level knows "dev" from "player".
+	var in_editor := OS.has_feature("editor")
+	if in_editor:
+		help_text += "\n" + dev_help_text
+	elif not dev_tools_in_build:
+		_strip_dev_tools()
+	_add_build_label()
 	GameState.has_parachute = parachute
 	GameState.has_dash = dash
 	GameState.has_jump_reset = jump_reset
@@ -74,3 +95,39 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("switch_level") and next_level != "":
 		get_viewport().set_input_as_handled()
 		GameState.change_scene(next_level)
+
+
+## Removes the dev keys for the build: their actions simply stop having
+## keys, so nothing that listens for them can fire. The tuning panel
+## (whose Save can't work in a build anyway) is removed.
+func _strip_dev_tools() -> void:
+	for action in ["toggle_tuning", "toggle_inventory", "debug_spawn_tree"]:
+		if InputMap.has_action(action):
+			InputMap.action_erase_events(action)
+	var panel := get_node_or_null("TuningPanel")
+	if panel:
+		panel.queue_free()
+
+
+## A small "Diggy Doggy  build 0.1" in the bottom right corner, so feedback
+## can say which build it was about. The name and number come from Project
+## Settings > Application > Config (Name, Version).
+func _add_build_label() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 15
+	var l := Label.new()
+	l.text = "%s  build %s" % [ProjectSettings.get_setting("application/config/name", ""),
+		ProjectSettings.get_setting("application/config/version", "0")]
+	l.add_theme_font_size_override("font_size", 11)
+	l.modulate = Color(1, 1, 1, 0.45)
+	l.anchor_left = 1.0
+	l.anchor_right = 1.0
+	l.anchor_top = 1.0
+	l.anchor_bottom = 1.0
+	l.offset_left = -300
+	l.offset_right = -10
+	l.offset_top = -22
+	l.offset_bottom = -6
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	layer.add_child(l)
+	add_child(layer)

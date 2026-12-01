@@ -408,3 +408,17 @@ Project Settings > GUI > Theme > Custom Font. Swap the file there to change it.
 * The window opens maximized and renders at 3840x2160 with a 1280x720
   base, so everything is scaled 3x and stays crisp. Change it in Project
   Settings > Display > Window.
+
+## Making a Mac build
+
+1. Once: Editor > Manage Export Templates > Download and Install (Godot needs
+   these to build a game; about 1 GB).
+2. Project > Export > pick **macOS** > Export Project. It writes
+   `builds/Diggy Doggy.zip` (the `builds/` folder is ignored by git).
+3. Send the zip. It's ad-hoc signed (not with an Apple developer account),
+   so the first launch needs System Settings > Privacy & Security >
+   Open Anyway.
+
+In a build the dev keys (P tuning, Tab inventory, T debug tree) are off.
+Each test level has a `dev_tools_in_build` switch to keep them. The game's
+name and build number are in Project Settings > Application > Config.

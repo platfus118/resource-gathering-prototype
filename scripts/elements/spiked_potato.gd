@@ -27,7 +27,7 @@ extends Node2D
 
 @export_group("Hit")
 ## Seconds it freezes after being hit.
-@export_range(0.0, 5.0, 0.05) var stun_time: float = 0.8
+@export_range(0.0, 5.0, 0.05) var stun_time: float = 1.6
 
 @export_group("Look")
 @export var radius: float = 18.0:
@@ -38,6 +38,7 @@ extends Node2D
 @export var spike_color: Color = Color(0.92, 0.9, 0.85)
 
 var _t := 0.0
+var _t_real := 0.0      # keeps running while stunned (for the stars)
 var _offset := 0.0        # current sideways scoot
 var _stun := 0.0
 var _flash := 0.0
@@ -75,6 +76,7 @@ func _schedule_scoot() -> void:
 
 
 func _process(delta: float) -> void:
+	_t_real += delta
 	_stun -= delta
 	_flash = maxf(0.0, _flash - delta * 5.0)
 	if _stun <= 0.0:
@@ -85,7 +87,16 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
-## Called by EnemyBody when the pick or the shot hits it.
+func is_stunned() -> bool:
+	return _stun > 0.0
+
+
+## Pick hit: just a flash. It doesn't stop (only the shot stuns).
+func on_pick_hit(_dir: float) -> void:
+	_flash = 1.0
+
+
+## Called by EnemyBody when the SHOT hits it: stunned (and pogo-able).
 func on_hit(dir: float) -> void:
 	_stun = stun_time
 	_flash = 1.0
@@ -124,3 +135,5 @@ func _draw() -> void:
 		draw_line(Vector2(-9, -8), Vector2(-2, -5), Color.BLACK, 2.0)
 		draw_line(Vector2(9, -8), Vector2(2, -5), Color.BLACK, 2.0)
 	draw_set_transform(Vector2.ZERO)
+	if stunned:
+		StunStars.draw_on(self, center + Vector2(0, -radius - 12), _t_real)

@@ -210,6 +210,10 @@ extends CharacterBody2D
 @export var bounce_apex_gravity_multiplier: float = 1.0
 ## Vertical speed below which a bounce counts as "at the top" (px/s).
 @export var bounce_apex_threshold: float = 80.0
+## Hitting an enemy that ISN'T stunned in the air gives only this small
+## hop (px/s up), with no dash/jump refill. Stun it with the shot first for
+## a full pogo.
+@export var enemy_hop_velocity: float = 260.0
 
 @export_group("Camera")
 ## Most the camera zooms out on a big climb (below 1 = zoom OUT so you see
@@ -228,6 +232,8 @@ extends CharacterBody2D
 @export var camera_zoom_hold: float = 0.35
 ## Seconds to settle when zooming back in.
 @export var camera_zoom_in_time: float = 0.9
+## Zoom while talking to someone (above 1 = closer). 1 = off.
+@export var camera_talk_zoom: float = 1.15
 
 @export_group("Plop (falling)")
 ## A drop taller than this (px) is a hard landing: you plop flat, and some
@@ -367,6 +373,8 @@ var _canopy: Polygon2D
 # shot + flinch state
 var _shot_timer := 0.0             # cooldown left
 var _flinch_timer := 0.0           # controls locked while > 0
+## True while a dialogue is open (the camera leans in a little).
+var talking := false
 var _invuln_timer := 0.0           # can't be hurt while > 0
 var _shot_windup_timer := 0.0      # > 0 = a shot is about to fire
 var _dead := false
@@ -1122,7 +1130,15 @@ func _perform_hit() -> void:
 
 	# Air hit = bounce! Stronger (more charged) hits bounce higher.
 	_bounced_this_swing = false
-	if bounce_enabled and not targets.is_empty() and not is_on_floor():
+	var soft_hop: bool = not targets.is_empty() and targets[0].has_method("is_pogoable") \
+			and not targets[0].is_pogoable()
+	if bounce_enabled and soft_hop and not is_on_floor():
+		# An enemy that isn't stunned: just a little knock upward. No pogo
+		# state, no dash/jump refill, so enemies aren't free stepping stones.
+		velocity.y = minf(velocity.y, -enemy_hop_velocity)
+		_jump_rising = false
+		visual.scale = Vector2(1.1, 0.95)
+	elif bounce_enabled and not targets.is_empty() and not is_on_floor():
 		# A vein/gate your pick can't handle yet gives a weak bounce.
 		var factor := 1.0
 		if targets[0].has_method("get_bounce_factor"):
@@ -1489,6 +1505,8 @@ func _update_camera_zoom(delta: float) -> void:
 		target = lerpf(1.0, camera_apex_zoom, amount)
 	elif _zoom_hold > 0.0:
 		target = minf(_zoom, 1.0)   # just landed: hold where we are a moment
+	if talking:
+		target *= camera_talk_zoom
 	var t := camera_zoom_out_time if target < _zoom else camera_zoom_in_time
 	_zoom = _smooth_damp(_zoom, target, maxf(0.05, t), delta)
 	_camera.zoom = _base_zoom * _zoom

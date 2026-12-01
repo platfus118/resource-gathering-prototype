@@ -21,7 +21,7 @@ extends Node2D
 ## out of step with each other).
 @export_range(0.0, 10.0, 0.05) var start_delay: float = 0.0
 ## Seconds it freezes after being hit.
-@export_range(0.0, 5.0, 0.05) var stun_time: float = 1.0
+@export_range(0.0, 5.0, 0.05) var stun_time: float = 1.6
 
 @export_group("Look")
 @export var body_color: Color = Color(0.35, 0.3, 0.45)
@@ -92,6 +92,15 @@ func _ease(x: float) -> float:
 	return smoothstep(0.0, 1.0, x) if smooth else x
 
 
+func is_stunned() -> bool:
+	return _stun > 0.0
+
+
+## Pick hit: just a flash. It doesn't stop (only the shot stuns).
+func on_pick_hit(_dir: float) -> void:
+	_flash = 1.0
+
+
 func on_hit(dir: float) -> void:
 	_stun = stun_time
 	_flash = 1.0
@@ -122,3 +131,5 @@ func _draw() -> void:
 	draw_colored_polygon(PackedVector2Array([Vector2(-radius + 2, -3), Vector2(-radius - 8, 0), Vector2(-radius + 2, 3)]), Color(0.95, 0.85, 0.4))
 	draw_circle(Vector2(5, -3), 3.0, Color(1, 0.3, 0.25) if not stunned else Color(0.5, 0.5, 0.5))
 	draw_set_transform(Vector2.ZERO)
+	if stunned:
+		StunStars.draw_on(self, p + Vector2(0, -radius - 8), t)

@@ -119,10 +119,7 @@ func _is_fullscreen() -> bool:
 
 
 func _to_fullscreen() -> void:
-	var w := get_window()
-	# crisp whole-number pixel scaling in fullscreen (the project setting)
-	w.content_scale_stretch = Window.CONTENT_SCALE_STRETCH_INTEGER
-	w.mode = Window.MODE_FULLSCREEN
+	get_window().mode = Window.MODE_FULLSCREEN
 
 
 ## A normal, movable, resizable window: 2/3 of the screen, centred.
@@ -133,16 +130,9 @@ func _to_fullscreen() -> void:
 ## 4K override, i.e. as big as the screen. If we set our size in the same
 ## frame, Windows' restore lands after it and wins, which left a
 ## screen-sized window. Waiting lets the restore finish, then ours sticks.
-##
-## WHY the scaling switches to fractional: the project scales the 1280x720
-## game by whole numbers only (x1, x2, x3) to keep pixels crisp. In a window
-## that's, say, 1700 px wide, the biggest whole number that fits is x1, so
-## the game drew at 1280x720 with black bars around it. Fractional scaling
-## fills the window. F switches back to whole-number scaling.
 func _to_window() -> void:
 	var w := get_window()
 	w.mode = Window.MODE_WINDOWED
-	w.content_scale_stretch = Window.CONTENT_SCALE_STRETCH_FRACTIONAL
 	await get_tree().process_frame
 	await get_tree().process_frame
 	if w.mode != Window.MODE_WINDOWED:   # e.g. Windows restored it maximized
@@ -153,6 +143,39 @@ func _to_window() -> void:
 	var size := Vector2i(screen.size * 2 / 3)
 	w.size = size
 	w.position = screen.position + (screen.size - size) / 2
+
+
+## Picks the scaling for the window's CURRENT size, every time it changes.
+##
+## The game is drawn at 1280x720 and scaled up. Whole-number scaling (x2,
+## x3) keeps every pixel the same size, which is crisp, but if the screen
+## isn't an exact multiple it can only use the biggest whole number that
+## fits and leaves black borders. A MacBook screen (e.g. 3024x1964) is
+## 2.36 x 720 tall, so it got x2 and a smaller picture in the middle: the
+## "not filling the screen" bug. So: whole-number scaling only when the
+## window is an exact multiple (a 1440p or 4K monitor), smooth scaling
+## everywhere else, so the picture always fills the window.
+var _last_window_size := Vector2i.ZERO
+
+
+func _process(_delta: float) -> void:
+	# (checked every frame: the window's own "size changed" signal doesn't
+	# fire for every OS resize, e.g. the green fullscreen button on a Mac)
+	var w := get_window()
+	if w.size != _last_window_size:
+		_last_window_size = w.size
+		_update_scaling()
+
+
+func _update_scaling() -> void:
+	var w := get_window()
+	var base := Vector2(w.content_scale_size)
+	if base.x <= 0 or base.y <= 0:
+		return
+	var k := minf(w.size.x / base.x, w.size.y / base.y)
+	var exact := k >= 1.0 and absf(k - roundf(k)) < 0.01
+	w.content_scale_stretch = Window.CONTENT_SCALE_STRETCH_INTEGER if exact \
+			else Window.CONTENT_SCALE_STRETCH_FRACTIONAL
 
 
 ## Fade out, swap scene, fade in. `spawn` = name of a Marker2D in the

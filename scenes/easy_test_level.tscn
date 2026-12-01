@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://iq60iw4kvhna" path="res://scripts/level/test_level.gd" id="1_e3j45"]
 [ext_resource type="Script" uid="uid://b7vfnik5vjn4y" path="res://scripts/level/darkness.gd" id="2_y2hwo"]
-[ext_resource type="TileSet" uid="uid://c5pcq3lbjecxw" path="res://level/tileset_64.tres" id="3_ly0tn"]
+[ext_resource type="TileSet" uid="uid://ddfd3ptgxtrcw" path="res://level/tileset_64.tres" id="3_ly0tn"]
 [ext_resource type="Script" uid="uid://chue0hndlu162" path="res://scripts/level/level_bounds.gd" id="4_prmnu"]
 [ext_resource type="PackedScene" path="res://elements/spawn_point.tscn" id="5_l2wkx"]
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="6_hdb3h"]
@@ -16,6 +16,9 @@
 
 [node name="BlankLevel" type="Node2D" unique_id=1309780558]
 script = ExtResource("1_e3j45")
+level_number = "Level 1"
+level_title = "Baby's First Steps"
+next_level = "res://scenes/dean_test_level.tscn"
 
 [node name="Darkness" type="CanvasModulate" parent="." unique_id=145216483]
 visible = false

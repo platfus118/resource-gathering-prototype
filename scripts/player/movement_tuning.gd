@@ -126,6 +126,8 @@ extends Resource
 @export_range(0.05, 1.5, 0.05) var bounce_apex_gravity_multiplier: float = 1.0
 ## "At the top" while vertical speed is below this.
 @export_range(0, 400, 5) var bounce_apex_threshold: float = 80.0
+## Small hop off an enemy that isn't stunned (no refills). Shot = stun = full pogo.
+@export_range(0, 1000, 10) var enemy_hop_velocity: float = 260.0
 
 @export_group("Camera")
 ## Most the camera zooms out on a big climb (below 1 = zoom out). 1 = off.
@@ -140,6 +142,8 @@ extends Resource
 @export_range(0.0, 2.0, 0.05) var camera_zoom_hold: float = 0.35
 ## Seconds to ease back in.
 @export_range(0.05, 3.0, 0.05) var camera_zoom_in_time: float = 0.9
+## Zoom while talking (above 1 = closer). 1 = off.
+@export_range(1.0, 1.6, 0.01) var camera_talk_zoom: float = 1.15
 
 @export_group("Secondary shot")
 ## Speed of the thrown blade (px/s).

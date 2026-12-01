@@ -86,8 +86,9 @@ spawn point, the Player, the UI and the tuning panel already set up.
 | Timed Vein | on/off on a timer. The ring shows the time left, it flickers before switching off | `on_time`, `off_time`, `time_offset` (put two veins out of step), `warn_time` |
 | Spikes | a strip of spikes to put on a floor, wall or ceiling | `length_tiles`, `facing`, `spike_height` |
 | Spike Block | a solid block with spikes on every side | `size_tiles`, `hurt_margin` |
-| Spiked Potato | static enemy, wobbles and scoots a little around its spot | `wiggle_*`, `wander_radius`, `wander_interval`, `stun_time` |
+| Spiked Potato | static enemy, wobbles and scoots a little around its spot. (Enemies: the pick only gives a small hop off them; the shot stuns them, and only a stunned enemy can be pogoed) | `wiggle_*`, `wander_radius`, `wander_interval`, `stun_time` |
 | Fly | moves between its **PointA** and **PointB** (expand the Fly in the Scene tree, select a point and drag it; each fly in a level has its own route) | `hold_time`, `speed`, `smooth`, `start_delay` |
+| Crying Girl / Schlongus | NPCs: walk up and press E to talk. Lines are typed in the Inspector, one per box; start a line with `*` for narration | `npc_name`, `lines`, `look`, `facing`, `talk_range` |
 | Lever + Switch Ore | the dock places both, already connected. Shoot the lever to switch the ore on for a few seconds (it flickers before it goes); shoot again to restart it | Switch Ore: `on_time` (seconds on, 0 = plain on/off switch), `warn_time` (flicker). Lever: `targets` (add more ores), `starts_on` |
 
 Enemies can be pogo'd with the pick (they're on the same layer as veins) and

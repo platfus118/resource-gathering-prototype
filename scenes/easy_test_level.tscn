@@ -1,0 +1,90 @@
+[gd_scene format=4 uid="uid://b86gt4jxjm8fl"]
+
+[ext_resource type="Script" uid="uid://iq60iw4kvhna" path="res://scripts/level/test_level.gd" id="1_e3j45"]
+[ext_resource type="Script" uid="uid://b7vfnik5vjn4y" path="res://scripts/level/darkness.gd" id="2_y2hwo"]
+[ext_resource type="TileSet" uid="uid://c5pcq3lbjecxw" path="res://level/tileset_64.tres" id="3_ly0tn"]
+[ext_resource type="Script" uid="uid://chue0hndlu162" path="res://scripts/level/level_bounds.gd" id="4_prmnu"]
+[ext_resource type="PackedScene" path="res://elements/spawn_point.tscn" id="5_l2wkx"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="6_hdb3h"]
+[ext_resource type="PackedScene" path="res://elements/copper_vein.tscn" id="6_os6r7"]
+[ext_resource type="PackedScene" path="res://elements/timed_vein.tscn" id="7_osr2d"]
+[ext_resource type="Resource" path="res://items/pickaxe.tres" id="8_2vki7"]
+[ext_resource type="PackedScene" path="res://elements/spiked_potato.tscn" id="8_lrisr"]
+[ext_resource type="Resource" path="res://tuning/default.tres" id="9_3p6yc"]
+[ext_resource type="PackedScene" path="res://scenes/ui.tscn" id="10_tqmxr"]
+[ext_resource type="Script" uid="uid://cvs06axxt14eq" path="res://scripts/ui/tuning_panel.gd" id="11_47hln"]
+
+[node name="BlankLevel" type="Node2D" unique_id=1309780558]
+script = ExtResource("1_e3j45")
+
+[node name="Darkness" type="CanvasModulate" parent="." unique_id=145216483]
+visible = false
+color = Color(0.05, 0.045, 0.07, 1)
+script = ExtResource("2_y2hwo")
+dark_in_game = false
+
+[node name="Background" type="Polygon2D" parent="." unique_id=1220257]
+z_index = -10
+color = Color(0.17, 0.15, 0.18, 1)
+polygon = PackedVector2Array(0, 0, 2048, 0, 2048, 1152, 0, 1152)
+
+[node name="Walls" type="TileMapLayer" parent="." unique_id=308039270]
+tile_map_data = PackedByteArray("AAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAMAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAUAAAAAAAAAAAAAAAYAAAAAAAAAAAAAAAcAAAAAAAAAAAAAAAgAAAAAAAAAAAAAAAkAAAAAAAAAAAAAAAoAAAAAAAAAAAAAAAsAAAAAAAAAAAAAAAwAAAAAAAAAAAAAAA0AAAAAAAAAAAAAAA4AAAAAAAAAAAAAAA8AAAAAAAAAAAAAABAAAAAAAAAAAAAAABEAAAAAAAAAAAABAAAAAAAAAAAAAAABABAAAAAAAAAAAAABABEAAAAAAAAAAAACAAAAAAAAAAAAAAADAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAFAAAAAAAAAAAAAAAGAAAAAAAAAAAAAAAHAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAJAAAAAAAAAAAAAAAKAAAAAAAAAAAAAAALAAAAAAAAAAAAAAAMAAAAAAAAAAAAAAANAAAAAAAAAAAAAAAOAAAAAAAAAAAAAAAPAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAARAAAAAAAAAAAAAAASAAAAAAAAAAAAAAATAAAAAAAAAAAAAAAUAAAAAAAAAAAAAAAVAAAAAAAAAAAAAAAWAAAAAAAAAAAAAAAXAAAAAAAAAAAAAAAYAAAAAAAAAAAAAAAZAAAAAAAAAAAAAAAaAAAAAAAAAAAAAAAbAAAAAAAAAAAAAAAcAAAAAAAAAAAAAAAdAAAAAAAAAAAAAAAeAAAAAAAAAAAAAAAfAAAAAAAAAAAAAAAfAAEAAAAAAAAAAAACABAAAAAAAAAAAAACABEAAAAAAAAAAAADABAAAAAAAAAAAAADABEAAAAAAAAAAAAEABAAAAAAAAAAAAAEABEAAAAAAAAAAAAFABAAAAAAAAAAAAAFABEAAAAAAAAAAAAGABAAAAAAAAAAAAAGABEAAAAAAAAAAAAHABAAAAAAAAAAAAAHABEAAAAAAAAAAAAIABAAAAAAAAAAAAAIABEAAAAAAAAAAAAJABAAAAAAAAAAAAAJABEAAAAAAAAAAAAKABAAAAAAAAAAAAAKABEAAAAAAAAAAAALABAAAAAAAAAAAAALABEAAAAAAAAAAAAMABAAAAAAAAAAAAAMABEAAAAAAAAAAAANABAAAAAAAAAAAAANABEAAAAAAAAAAAAOABAAAAAAAAAAAAAOABEAAAAAAAAAAAAPABAAAAAAAAAAAAAPABEAAAAAAAAAAAAQABAAAAAAAAAAAAAQABEAAAAAAAAAAAARABAAAAAAAAAAAAARABEAAAAAAAAAAAASABAAAAAAAAAAAAASABEAAAAAAAAAAAATABAAAAAAAAAAAAATABEAAAAAAAAAAAAUABAAAAAAAAAAAAAUABEAAAAAAAAAAAAVABAAAAAAAAAAAAAVABEAAAAAAAAAAAAWABAAAAAAAAAAAAAWABEAAAAAAAAAAAAXABAAAAAAAAAAAAAXABEAAAAAAAAAAAAYABAAAAAAAAAAAAAYABEAAAAAAAAAAAAZABAAAAAAAAAAAAAZABEAAAAAAAAAAAAaABAAAAAAAAAAAAAaABEAAAAAAAAAAAAbABAAAAAAAAAAAAAbABEAAAAAAAAAAAAcABAAAAAAAAAAAAAcABEAAAAAAAAAAAAdABAAAAAAAAAAAAAdABEAAAAAAAAAAAAeABAAAAAAAAAAAAAeABEAAAAAAAAAAAAfAAIAAAAAAAAAAAAfAAMAAAAAAAAAAAAfAAQAAAAAAAAAAAAfAAUAAAAAAAAAAAAfAAYAAAAAAAAAAAAfAAcAAAAAAAAAAAAfAAgAAAAAAAAAAAAfAAkAAAAAAAAAAAAfAAoAAAAAAAAAAAAfAAsAAAAAAAAAAAAfAAwAAAAAAAAAAAAfAA0AAAAAAAAAAAAfAA4AAAAAAAAAAAAfAA8AAAAAAAAAAAAfABAAAAAAAAAAAAAfABEAAAAAAAAAAAA=")
+tile_set = ExtResource("3_ly0tn")
+
+[node name="Platforms" type="TileMapLayer" parent="." unique_id=1810931673 groups=["one_way_platforms"]]
+tile_map_data = PackedByteArray("AAAZAAYAAAABAAAAAAAaAAYAAAABAAAAAAAbAAYAAAABAAAAAAAcAAYAAAABAAAAAAAdAAYAAAABAAAAAAAeAAYAAAABAAAAAAA=")
+tile_set = ExtResource("3_ly0tn")
+
+[node name="LevelBounds" type="Node2D" parent="." unique_id=779439171 node_paths=PackedStringArray("walls")]
+script = ExtResource("4_prmnu")
+size_tiles = Vector2i(60, 34)
+tile_size = 64
+walls = NodePath("../Walls")
+
+[node name="Elements" type="Node2D" parent="." unique_id=1503125200]
+
+[node name="SpawnPoint" parent="Elements" unique_id=1994019765 instance=ExtResource("5_l2wkx")]
+position = Vector2(256, 1024)
+
+[node name="CopperVein" parent="Elements" unique_id=122486779 instance=ExtResource("6_os6r7")]
+position = Vector2(451, 911)
+
+[node name="CopperVein2" parent="Elements" unique_id=435476079 instance=ExtResource("6_os6r7")]
+position = Vector2(585, 849)
+
+[node name="CopperVein3" parent="Elements" unique_id=1268314256 instance=ExtResource("6_os6r7")]
+position = Vector2(719, 792)
+
+[node name="CopperVein4" parent="Elements" unique_id=909852053 instance=ExtResource("6_os6r7")]
+position = Vector2(877, 724)
+
+[node name="CopperVein5" parent="Elements" unique_id=1272720119 instance=ExtResource("6_os6r7")]
+position = Vector2(1124, 706)
+
+[node name="CopperVein6" parent="Elements" unique_id=764429436 instance=ExtResource("6_os6r7")]
+position = Vector2(1301, 630)
+
+[node name="TimedVein" parent="Elements" unique_id=1383204448 instance=ExtResource("7_osr2d")]
+position = Vector2(1516, 539)
+on_time = 1.5
+off_time = 1.5
+time_offset = 0.0
+warn_time = 0.35
+show_timer_ring = false
+ring_color = Color(1, 0.85, 0.4, 0.8)
+
+[node name="SpikedPotato" parent="Elements" unique_id=1683112030 instance=ExtResource("8_lrisr")]
+position = Vector2(1396, 597)
+
+[node name="Player" parent="." unique_id=934499943 instance=ExtResource("6_hdb3h")]
+position = Vector2(256, 1024)
+collision_mask = 65
+starting_hand_item = ExtResource("8_2vki7")
+kill_y = 100000.0
+tuning = ExtResource("9_3p6yc")
+
+[node name="UI" parent="." unique_id=1939845621 instance=ExtResource("10_tqmxr")]
+
+[node name="TuningPanel" type="CanvasLayer" parent="." unique_id=2057868926]
+script = ExtResource("11_47hln")

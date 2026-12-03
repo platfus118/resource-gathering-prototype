@@ -113,6 +113,32 @@ only when the game runs. The test level has one too with `dark_in_game` off.
 * Physics layers now: 1 world, 2 player, 3 items, 4 resources (veins, trees,
   enemies), 5 shootables (levers), 6 hazards, 7 platforms.
 
+## Boss test: the Blind Cyclops
+
+Open `scenes/boss/cyclops_boss_level.tscn` and press Run Current Scene (Cmd+R on the Mac).
+
+* **The boss** is one scene, `elements/cyclops_boss.tscn` (also in the Level
+  Elements dock). Its origin is the middle of the arena floor. Inside it:
+  `Body` (background art), `MainEye`, `Eyes/Eye1..4`, `SpikeFloor` (set its
+  `width` to the arena) and `Projectiles`.
+* **Moving the eyes for good:** open `elements/cyclops_boss.tscn` and drag
+  them there (every level using the boss gets the change). Each eye has a
+  `stem_length`. An extra `elements/cyclops_eye.tscn` dropped anywhere in
+  the level joins the fight too (the eyes find the boss through a group).
+* **Tuning:** every timer, HP and damage number is in
+  `tuning/cyclops_default.tres` (click it, edit in the Inspector). While
+  playing from the editor, **B** opens a live panel with the same values,
+  Save/Revert, and jump buttons (HP 51%, HP 26%, Volley, Kill eye).
+  `start_hp_fraction` = start the fight already in phase 2 or 3;
+  untick `spike_floor_kills` to make the spikes pop you up instead of
+  killing you while you test.
+* **How it's split:** `cyclops_eye.gd` / `cyclops_main_eye.gd` know HOW to
+  open, look, charge, attack, get hurt and die. `cyclops_boss.gd` decides
+  WHEN (which eye, which phase). The eyes are layer-4 bodies like veins, so
+  the player's own pogo code bounces off them unchanged.
+* The boss emits `defeated` when it dies: that's the hook for the room
+  transition later.
+
 ## Vertical slice: Pogo Mining (branch `vertical-slice`)
 F5 now starts in the mine, which is rebuilt as a short handcrafted tower
 (the forest is untouched, through the door at the bottom).

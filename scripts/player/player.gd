@@ -551,7 +551,7 @@ func _show_death_prompt() -> void:
 	var label := Label.new()
 	label.text = "Ouch!  Press R to try again"
 	var ls := LabelSettings.new()
-	ls.font_size = 40
+	ls.font_size = 48   # pixel font: multiples of 16 stay crisp
 	ls.outline_size = 6
 	ls.outline_color = Color.BLACK
 	label.label_settings = ls

@@ -56,7 +56,8 @@ const STATE_NAMES := ["closed", "opening", "OPEN", "CHARGING", "ATTACK", "dying"
 @export var look_speed: float = 10.0
 ## How far the eyeball drops when it dies.
 @export var fall_distance: float = 700.0
-## Stem length (it points straight up from the eye into the giant).
+## Stem length (it grows straight DOWN from the eye). The boss sets it
+## so it always reaches the floor, wherever you move the eye.
 @export var stem_length: float = 150.0:
 	set(v):
 		stem_length = v
@@ -85,7 +86,12 @@ var _hazard_shape := CircleShape2D.new()
 @onready var damage_look: Node2D = $Visual/Damage
 @onready var lid_veins: Node2D = $Visual/LidVeins
 @onready var ring: Node2D = $Ring
-@onready var stem: Line2D = $Stem
+## Made in code if the scene has no "Stem" node (see _fit_stem).
+var stem: Line2D
+## The eyeball's size (tuning.eye_size). Every animation that changes the
+## eyeball's scale returns to THIS instead of 1, so the size sticks.
+var _base_scale := Vector2.ONE
+var _own_shape := false
 
 
 func _ready() -> void:
@@ -93,9 +99,10 @@ func _ready() -> void:
 	collision_layer = 8    # layer 4: resources = the pick finds it, pogo-able
 	collision_mask = 0
 	if tuning == null:
-		tuning = load("res://tuning/cyclops_default.tres")
+		tuning = load("res://tuning/cyclops/cyclops_default.tres")
 	hp = tuning.eye_max_hp
-	_fit_stem()
+	stem = get_node_or_null("Stem") as Line2D
+	apply_size()
 	# The red ring's hurt box. A HazardArea is the same "touching this
 	# hurts" node the spikes and enemies use; kills = false means it only
 	# staggers you. Made in code so every eye gets its OWN circle shape
@@ -118,9 +125,45 @@ func _ready() -> void:
 	_refresh_damage_look()
 
 
+## Eye size: the eyeball art (Visual) and the hit circle both scale by
+## tuning.eye_size. The attack ring is NOT scaled (its size is its own
+## value, attack_ring_radius).
+func apply_size() -> void:
+	_base_scale = Vector2.ONE * tuning.eye_size
+	visual.scale = _base_scale
+	var cs := $CollisionShape2D as CollisionShape2D
+	if not _own_shape:
+		# instances of one scene SHARE its shapes: take our own copy first,
+		# or resizing one eye would resize all of them
+		cs.shape = cs.shape.duplicate()
+		_own_shape = true
+	(cs.shape as CircleShape2D).radius = 28.0 * tuning.eye_size
+	_fit_stem()
+
+
+## The stalk the eye sits on. It grows from just under the eyeball DOWN
+## to stem_length (into the floor). If the scene has no Stem node, one is
+## made here; add your own Line2D or Sprite named "Stem" to replace it.
 func _fit_stem() -> void:
-	if stem:
-		stem.points = PackedVector2Array([Vector2(0, -20), Vector2(0, -stem_length)])
+	if not is_node_ready():
+		return
+	if stem == null:
+		stem = Line2D.new()
+		stem.name = "Stem"
+		stem.width = 16.0
+		var wc := Curve.new()
+		wc.add_point(Vector2(0, 0.7))   # thinner at the eye...
+		wc.add_point(Vector2(1, 1.0))   # ...thicker at the root
+		stem.width_curve = wc
+		stem.default_color = Color(0.42, 0.3, 0.42)
+		stem.begin_cap_mode = Line2D.LINE_CAP_ROUND
+		stem.end_cap_mode = Line2D.LINE_CAP_ROUND
+		stem.z_index = -1
+		add_child(stem)
+		move_child(stem, 0)
+	stem.visible = tuning.eye_stems
+	stem.width = 16.0 * tuning.eye_size
+	stem.points = PackedVector2Array([Vector2(0, 20.0 * tuning.eye_size), Vector2(0, stem_length)])
 
 
 # ------------------------------------------------------------------ queries
@@ -279,8 +322,8 @@ func _go_attack() -> void:
 	sw.tween_property(_shockwave, "scale", Vector2.ONE * R * 1.8, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	sw.parallel().tween_property(_shockwave, "modulate:a", 0.0, 0.35)
 	sw.tween_callback(func(): _shockwave.visible = false)
-	visual.scale = Vector2.ONE * 1.25
-	create_tween().tween_property(visual, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	visual.scale = _base_scale * 1.25
+	create_tween().tween_property(visual, "scale", _base_scale, 0.3).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 	_hazard_shape.radius = R
 	_hazard.active = true
 	FX.shake(tuning.ring_burst_shake)
@@ -298,7 +341,7 @@ func _end_attack() -> void:
 	_hazard.active = false
 	ring.visible = false
 	visual.position = Vector2.ZERO
-	visual.scale = Vector2.ONE
+	visual.scale = _base_scale
 	_clear_charge_look()
 
 
@@ -364,9 +407,24 @@ func take_hit(hit: HitInfo) -> void:
 	_feed_streak_and_chute(hit)
 	if not can_be_damaged():
 		return   # closed / attacking: it's just a stepping stone
-	var dmg := hit.damage * tuning.eye_hit_damage_multiplier
+	_take_damage(hit.damage * tuning.eye_hit_damage_multiplier, hit.direction, hit.is_crit, hit.is_perfect)
+
+
+## Your secondary shot (C) hit it. Only hurts while it's open; a closed
+## eye lets the shot fly past.
+func take_shot(shot: Node) -> void:
+	if not can_be_damaged():
+		return
+	var dir := 1.0
+	if "direction" in shot and shot.direction.x != 0.0:
+		dir = signf(shot.direction.x)
+	_knock(dir)
+	_take_damage(tuning.eye_shot_damage, dir, false, false)
+
+
+func _take_damage(dmg: float, dir: float, crit: bool, perfect: bool) -> void:
 	hp = maxf(0.0, hp - dmg)
-	FX.damage_number(global_position + Vector2(-hit.direction * 8, -40 - randf() * 20), int(round(dmg)), hit.is_crit, hit.is_perfect)
+	FX.damage_number(global_position + Vector2(-dir * 8, -40 - randf() * 20), int(round(dmg)), crit, perfect)
 	damaged.emit(self, dmg)
 	_refresh_damage_look()
 	if hp <= 0.0:
@@ -491,8 +549,9 @@ func _fall() -> void:
 	t.tween_property(visual, "rotation", side * 2.5, 0.9)
 	t.tween_property(visual, "modulate:a", 0.0, 0.35).set_delay(0.6)
 	# the stem goes limp and dark: a dead background element
-	t.tween_property(stem, "modulate", Color(0.45, 0.4, 0.45), 0.5)
-	t.tween_property(stem, "rotation", side * 0.12, 0.6).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	if stem:
+		t.tween_property(stem, "modulate", Color(0.45, 0.4, 0.45), 0.5)
+		t.tween_property(stem, "rotation", side * 0.12, 0.6).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 	FX.shake(0.25)
 	died.emit(self)
 

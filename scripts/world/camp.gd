@@ -141,7 +141,7 @@ func _build_menu() -> void:
 	box.add_theme_constant_override("separation", 6)
 	_panel.add_child(box)
 	_title = Label.new()
-	_title.add_theme_font_size_override("font_size", 20)
+	_title.add_theme_font_size_override("font_size", 32)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(_title)
 	_tree = Control.new()
@@ -150,7 +150,7 @@ func _build_menu() -> void:
 	box.add_child(_tree)
 	var hint := Label.new()
 	hint.text = "Click a skill to level it up (click again for the next level).  [Up] closes."
-	hint.add_theme_font_size_override("font_size", 13)
+	hint.add_theme_font_size_override("font_size", 16)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.modulate = Color(1, 1, 1, 0.7)
 	box.add_child(hint)
@@ -238,7 +238,7 @@ func _skill_node(line: Dictionary) -> Button:
 	rt.offset_top = 6
 	rt.offset_right = -8
 	rt.offset_bottom = -4
-	rt.add_theme_font_size_override("normal_font_size", 13)
+	rt.add_theme_font_size_override("normal_font_size", 16)
 	if not affordable and not maxed:
 		rt.modulate = Color(1, 1, 1, 0.7)   # can't buy yet: a little faded
 	b.add_child(rt)

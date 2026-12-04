@@ -6,12 +6,21 @@
 ## move changes the fight right away. "Save" writes the values into the
 ## .tres file, so they're also there in the Inspector next time.
 ##
+## PRESETS: every .tres in res://tuning/cyclops/ is in the dropdown.
+## Picking one uses it for this run. "Save as" writes the current values
+## into a new preset file. To make the boss ALWAYS start with a preset,
+## drag that file onto the boss's `tuning` slot in the Inspector.
+##
 ## WHY it builds its rows from the resource: add a new @export to
 ## cyclops_tuning.gd and it shows up here by itself.
 class_name CyclopsTuningPanel
 extends CanvasLayer
 
+const PRESET_DIR := "res://tuning/cyclops/"
+
 var boss: CyclopsBoss
+var _presets: OptionButton
+var _name_edit: LineEdit
 
 var _panel: PanelContainer
 var _rows: VBoxContainer
@@ -37,6 +46,20 @@ func _ready() -> void:
 	title.text = "Cyclops tuning (B to hide)"
 	v.add_child(title)
 
+	var row0 := HBoxContainer.new()
+	v.add_child(row0)
+	_presets = OptionButton.new()
+	_presets.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_presets.focus_mode = Control.FOCUS_NONE
+	_presets.item_selected.connect(_on_preset_selected)
+	row0.add_child(_presets)
+	_name_edit = LineEdit.new()
+	_name_edit.placeholder_text = "new preset name"
+	_name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_name_edit.text_submitted.connect(func(_t): _save_as())
+	row0.add_child(_name_edit)
+	row0.add_child(_button("Save as", _save_as))
+
 	var row1 := HBoxContainer.new()
 	v.add_child(row1)
 	row1.add_child(_button("Save", _save))
@@ -45,8 +68,9 @@ func _ready() -> void:
 
 	var row2 := HBoxContainer.new()
 	v.add_child(row2)
-	row2.add_child(_button("HP 51%", func(): boss.debug_set_hp_fraction(boss.tuning.phase_2_at + 0.01)))
-	row2.add_child(_button("HP 26%", func(): boss.debug_set_hp_fraction(boss.tuning.phase_3_at + 0.01)))
+	row2.add_child(_button("Phase 2", func(): boss.debug_go_to_phase(2)))
+	row2.add_child(_button("Phase 3", func(): boss.debug_go_to_phase(3)))
+	row2.add_child(_button("Phase 4", func(): boss.debug_go_to_phase(4)))
 	row2.add_child(_button("Volley", boss.debug_volley))
 	row2.add_child(_button("Kill eye", boss.debug_kill_random_eye))
 
@@ -64,12 +88,16 @@ func _ready() -> void:
 	_rows = VBoxContainer.new()
 	_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_rows)
+	_refresh_presets()
 	_build_rows()
 
 
 ## WHY a raw key check (and not an Input Map action): it keeps this test
 ## tool from adding anything to project.godot.
 func _unhandled_input(event: InputEvent) -> void:
+	# (no B toggling while you type a preset name)
+	if _name_edit and _name_edit.has_focus():
+		return
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_B:
 		_panel.visible = not _panel.visible
 		get_viewport().set_input_as_handled()
@@ -167,3 +195,48 @@ func _revert() -> void:
 		if prop.usage & PROPERTY_USAGE_SCRIPT_VARIABLE:
 			boss.tuning.set(prop.name, fresh.get(prop.name))
 	_build_rows()
+
+
+func _refresh_presets() -> void:
+	_presets.clear()
+	var current: String = boss.tuning.resource_path
+	var i := 0
+	for f in DirAccess.get_files_at(PRESET_DIR):
+		if not f.ends_with(".tres"):
+			continue
+		_presets.add_item(f.get_basename())
+		_presets.set_item_metadata(i, PRESET_DIR + f)
+		if PRESET_DIR + f == current:
+			_presets.select(i)
+		i += 1
+
+
+func _on_preset_selected(idx: int) -> void:
+	var path: String = _presets.get_item_metadata(idx)
+	var t := load(path) as CyclopsTuning
+	if t == null:
+		_status.text = "Couldn't load " + path
+		return
+	boss.set_tuning(t)
+	_build_rows()
+	_status.text = "Using %s for this run. Restart the fight to start fresh with it; drag it onto the boss's tuning slot to keep it." % path.get_file()
+
+
+func _save_as() -> void:
+	var n := _name_edit.text.strip_edges().to_snake_case()
+	if n == "":
+		_status.text = "Type a name first."
+		return
+	var path := PRESET_DIR + n + ".tres"
+	var copy := boss.tuning.duplicate() as CyclopsTuning
+	var err := ResourceSaver.save(copy, path)
+	if err != OK:
+		_status.text = "Save failed (error %d)" % err
+		return
+	copy.take_over_path(path)
+	boss.set_tuning(copy)
+	_name_edit.text = ""
+	_name_edit.release_focus()
+	_refresh_presets()
+	_build_rows()
+	_status.text = "Saved new preset %s. Drag it onto the boss's tuning slot to keep using it." % path.get_file()

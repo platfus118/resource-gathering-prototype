@@ -51,7 +51,7 @@ func _build(number: String, title: String) -> void:
 	var small := Label.new()
 	small.text = " ".join(number.to_upper().split(""))   # spaced-out letters
 	small.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	small.add_theme_font_size_override("font_size", 20)
+	small.add_theme_font_size_override("font_size", 16)   # pixel font: 16, 32, 48.. stay crisp
 	small.add_theme_color_override("font_color", Color(0.85, 0.8, 0.7, 0.85))
 	small.add_theme_constant_override("outline_size", 6)
 	small.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.6))
@@ -63,7 +63,7 @@ func _build(number: String, title: String) -> void:
 	big.scroll_active = false
 	big.autowrap_mode = TextServer.AUTOWRAP_OFF
 	big.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	big.add_theme_font_size_override("normal_font_size", 54)
+	big.add_theme_font_size_override("normal_font_size", 48)
 	big.add_theme_constant_override("outline_size", 10)
 	big.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.55))
 	big.text = "[center][color=#f3e6c8][wave amp=22 freq=1.6]" + title + "[/wave][/color][/center]"

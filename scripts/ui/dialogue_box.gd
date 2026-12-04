@@ -20,8 +20,10 @@ extends CanvasLayer
 
 ## Letters per second for the typewriter.
 const TYPE_SPEED := 40.0
-const NAME_SIZE := 36
-const TEXT_SIZE := 28
+## Pixel font: only multiples of 16 land every font pixel on a screen pixel
+## (other sizes squash some pixels and stretch others = crunchy text).
+const NAME_SIZE := 48
+const TEXT_SIZE := 32
 
 var _root: Control
 var _name: Label
@@ -68,7 +70,7 @@ func _init() -> void:
 	col.anchor_bottom = 1.0
 	col.offset_left = -460
 	col.offset_right = 460
-	col.offset_top = -230
+	col.offset_top = -260
 	col.offset_bottom = -18
 	col.add_theme_constant_override("separation", 6)
 	col.alignment = BoxContainer.ALIGNMENT_END   # text sits at the bottom

@@ -26,7 +26,7 @@ var _dead := false
 
 func _ready() -> void:
 	if tuning == null:
-		tuning = load("res://tuning/cyclops_default.tres")
+		tuning = load("res://tuning/cyclops/cyclops_default.tres")
 	collision_mask = 0
 	collision_layer = (16 if tuning.projectile_shootable else 0) | (8 if tuning.projectile_pogoable else 0)
 	var cs := CollisionShape2D.new()

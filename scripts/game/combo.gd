@@ -207,7 +207,10 @@ func _show(lv: int) -> void:
 		detail = "%d tree%s  -  %d hits" % [fells, "s" if fells > 1 else "", hits]
 	else:
 		detail = "%d hits" % hits
-	_label.text = "[center][font_size=%d]%s[/font_size]\n[font_size=18][color=#ffffffcc]%s[/color][/font_size][/center]" % [g.size, text, detail]
+	# The pixel font is only crisp at multiples of 16, so the size from the
+	# table is rounded to the nearest one (30 -> 32, 44 -> 48...).
+	var crisp := maxi(16, roundi(g.size / 16.0) * 16)
+	_label.text = "[center][font_size=%d]%s[/font_size]\n[font_size=16][color=#ffffffcc]%s[/color][/font_size][/center]" % [crisp, text, detail]
 
 	# THE POP: start big and tilted, snap to normal with an elastic wobble.
 	# Higher tiers start bigger, tilt more, and kick the camera.

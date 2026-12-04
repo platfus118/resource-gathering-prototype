@@ -12,17 +12,33 @@ no darkness). Tal's mine is untouched (`scenes/mine.tscn`, F6 on it).
 
 **Controls in the test level**
 
-| Action | Keys |
-|---|---|
-| Jump / parachute (hold in the air) | Space (C is no longer jump) |
-| Pick swing (pogo off things in the air) | X, J or left click |
-| **Secondary shot** (1s cooldown, never runs out) | **C**. Hold **Up/W** to fire straight up |
-| Dash | Shift / L |
-| Drop through a wooden platform | Down + Jump |
-| **Tuning panel** | **P** |
-| Fullscreen on/off | F |
-| Post FX on/off | O |
-| Respawn after dying | R |
+Two keyboard schemes. **WASD is the default**; switch in the tuning panel
+(**P** > Controls dropdown). The choice is saved and used next time.
+
+| Action | WASD (default) | Classic |
+|---|---|---|
+| Move | A / D | Left / Right (A / D work too) |
+| Jump / parachute (hold in the air) | H | Space |
+| Pick swing (pogo off things in the air) | G or left click | X, J or left click |
+| **Secondary shot** (1s cooldown) | **K** or **X**, hold **W** to fire up | **C**, hold **Up/W** to fire up |
+| Dash | Shift | Shift / L |
+| Pick up (hold) | L | Z / K |
+| Talk / use | E or W | E, W or Up |
+| Drop through a wooden platform | S + Jump | Down + Jump |
+| Controls card on/off | ? | H |
+| Stats readout | ` | G |
+
+Same in both: **P** tuning panel, **F** fullscreen, **O** post FX, **R**
+restart, **N** next level, **Tab** inventory.
+
+How it works (`scripts/game/controls.gd`): the game only ever asks about
+*actions* ("is `jump` pressed?"), never keys. A scheme just swaps which keys
+belong to which action while the game runs. **Classic is whatever is in
+Project Settings > Input Map**, so edit keys there and Classic follows; WASD
+is a small table at the top of `controls.gd`. The choice is saved in
+`user://settings.cfg` (the player's app-data folder), which also works in an
+exported build. The controls card text uses `{jump}`, `{attack}`... which are
+filled with the current keys, so it's never out of date.
 
 **Player feel: `tuning/default.tres`.** Every movement number (run, air,
 jump, coyote, apex, glide, dash, swing, pogo, shot, flinch) lives in one
@@ -113,23 +129,31 @@ only when the game runs. The test level has one too with `dark_in_game` off.
 * Physics layers now: 1 world, 2 player, 3 items, 4 resources (veins, trees,
   enemies), 5 shootables (levers), 6 hazards, 7 platforms.
 
-## Boss test: the Blind Cyclops
+## Boss test: "My precious eyes" (the Blind Cyclops)
 
 Open `scenes/boss/cyclops_boss_level.tscn` and press Run Current Scene (Cmd+R on the Mac).
 
+* **Phases:** 1 = only the small eyes, the giant hides behind the rocks.
+  2 (75% HP) = he rises, his name card shows, his head starts searching
+  for you, nipples become bounce pads. 3 (40%) = spike floor + main eye
+  volleys. 4 (25%) = main eye stays open.
 * **The boss** is one scene, `elements/cyclops_boss.tscn` (also in the Level
   Elements dock). Its origin is the middle of the arena floor. Inside it:
-  `Body` (background art), `MainEye`, `Eyes/Eye1..4`, `SpikeFloor` (set its
-  `width` to the arena) and `Projectiles`.
+  `GiantClip/Giant` (Body, HeadRig = head + face + MainEye, Nipples),
+  `RocksClip/Rocks`, `Eyes/Eye1..4`, `SpikeFloor` (set its `width` to the
+  arena), `CeilingSpikes` and `Projectiles`. The two `...Clip` nodes are
+  masks: only what's inside their rectangle is drawn (so the sunk giant
+  and the falling rocks never show under the floor). Swap any polygon for
+  your own Sprite2D in the same spot.
 * **Moving the eyes for good:** open `elements/cyclops_boss.tscn` and drag
   them there (every level using the boss gets the change). Each eye has a
   `stem_length`. An extra `elements/cyclops_eye.tscn` dropped anywhere in
   the level joins the fight too (the eyes find the boss through a group).
 * **Tuning:** every timer, HP and damage number is in
-  `tuning/cyclops_default.tres` (click it, edit in the Inspector). While
+  `tuning/cyclops/cyclops_default.tres` (click it, edit in the Inspector). While
   playing from the editor, **B** opens a live panel with the same values,
-  Save/Revert, and jump buttons (HP 51%, HP 26%, Volley, Kill eye).
-  `start_hp_fraction` = start the fight already in phase 2 or 3;
+  Save/Revert, presets, and jump buttons (Phase 2/3/4, Volley, Kill eye).
+  `start_hp_fraction` = start the fight already in a later phase;
   untick `spike_floor_kills` to make the spikes pop you up instead of
   killing you while you test.
 * **How it's split:** `cyclops_eye.gd` / `cyclops_main_eye.gd` know HOW to
@@ -422,6 +446,25 @@ scripts/
 ## Font
 The whole game and UI use `resources/fonts/runescape_uf.ttf`, set in
 Project Settings > GUI > Theme > Custom Font. Swap the file there to change it.
+
+### UI text: why the sizes are 16, 32, 48
+This is a pixel font drawn on a **16 px grid** (each font "pixel" is 1/16 of
+the size). At size 16 one font pixel = one screen pixel; at 32 it's exactly
+2x2. At any other size (11, 13, 28...) some font pixels get squeezed to
+nothing and others doubled, so letters look uneven and crunchy, and the game
+then scales the whole 1280x720 picture up 3x, which makes that 3x more
+visible. So:
+
+* Screen text (HUD, panels, dialogue, titles) uses **16, 32 or 48** only.
+* The font's Import settings have **Antialiasing: None, Hinting: None,
+  Subpixel Positioning: Disabled**. Antialiasing adds grey half-pixels at
+  the letter edges, which turn into blur when scaled up; a pixel font wants
+  hard edges.
+* Text in the **world** (damage numbers, signs) is zoomed by the camera
+  (1.5x), so 32 is the crisp size there (2 x 1.5 = 3 screen pixels per font
+  pixel); 16 x 1.5 = 1.5 can't be crisp.
+* The combo grades keep their sizes in the table but get rounded to the
+  nearest 16 when drawn.
 
 ## Known placeholder stuff / next ideas
 * Tool swing is code-driven rotation. When you have animations, drive the

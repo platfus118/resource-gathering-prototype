@@ -45,10 +45,10 @@ func _process(_delta: float) -> void:
 func damage_number(world_pos: Vector2, amount: int, crit: bool = false, perfect: bool = false) -> void:
 	var text := str(amount)
 	var color := Color(1.0, 0.55, 0.2)          # normal: orange
-	var font_size := 26
+	var font_size := 32
 	if crit:
 		color = Color(1.0, 0.9, 0.2)            # crit: yellow, bigger
-		font_size = 38
+		font_size = 48
 		text += "!"
 	if perfect:
 		color = Color(0.5, 1.0, 1.0)            # perfect release: cyan

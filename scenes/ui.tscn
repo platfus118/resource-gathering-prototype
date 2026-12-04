@@ -5,7 +5,7 @@
 [ext_resource type="Script" path="res://scripts/ui/chute_gauge.gd" id="chute"]
 
 [sub_resource type="LabelSettings" id="hudfont"]
-font_size = 14
+font_size = 16
 outline_size = 2
 outline_color = Color(0, 0, 0, 0.6)
 

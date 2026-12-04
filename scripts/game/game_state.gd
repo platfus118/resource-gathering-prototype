@@ -86,11 +86,16 @@ func notify_progress() -> void:
 
 @export var fade_time: float = 0.25
 
+## Keyboard schemes (WASD / Classic). See scripts/game/controls.gd.
+const Controls = preload("res://scripts/game/controls.gd")
+
 var _fade: ColorRect
 var _changing := false
 
 
 func _ready() -> void:
+	# Put the player's saved control scheme in place before any level runs.
+	Controls.load_saved()
 	# A full-screen black rectangle on top of everything, for fades.
 	var layer := CanvasLayer.new()
 	layer.layer = 100
@@ -188,7 +193,7 @@ func _toggle_stats() -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 99
 	_stats = Label.new()
-	_stats.add_theme_font_size_override("font_size", 12)
+	_stats.add_theme_font_size_override("font_size", 16)
 	_stats.add_theme_constant_override("outline_size", 4)
 	_stats.add_theme_color_override("font_outline_color", Color.BLACK)
 	_stats.anchor_left = 1.0

@@ -1,4 +1,5 @@
-## TuningPanel (P): sliders for every value in the Player's MovementTuning,
+## TuningPanel (P): the control scheme picker (WASD / Classic) on top, then
+## sliders for every value in the Player's MovementTuning,
 ## while you play. Changes apply instantly. "Save" writes them into the
 ## .tres file, so they're still there next time (and in the editor).
 ##
@@ -14,6 +15,11 @@
 extends CanvasLayer
 
 const PRESET_DIR := "res://tuning/"
+## Keyboard schemes. See scripts/game/controls.gd.
+const Controls = preload("res://scripts/game/controls.gd")
+## Pixel font size. The font is drawn on a 16 px grid, so 16 (or 32, 48..)
+## is the only size where every font pixel lands on a screen pixel.
+const TEXT_SIZE := 16
 
 var player: Node = null
 var _panel: PanelContainer
@@ -21,6 +27,8 @@ var _rows: VBoxContainer
 var _presets: OptionButton
 var _name_edit: LineEdit
 var _status: Label
+var _scheme: OptionButton
+var _scheme_keys: Label
 var _editors := {}   # property name -> control, so Revert can refresh them
 
 
@@ -45,8 +53,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _build_shell() -> void:
 	_panel = PanelContainer.new()
-	_panel.position = Vector2(8, 100)
-	_panel.size = Vector2(360, 640)
+	# below the controls card (4 lines at the top left), and ends 8 px above
+	# the bottom of the 1280x720 screen; the slider list scrolls inside it
+	_panel.position = Vector2(8, 128)
+	_panel.size = Vector2(360, 584)
 	var bg := StyleBoxFlat.new()
 	bg.bg_color = Color(0.08, 0.08, 0.1, 0.88)
 	bg.set_corner_radius_all(4)
@@ -57,8 +67,32 @@ func _build_shell() -> void:
 	var v := VBoxContainer.new()
 	_panel.add_child(v)
 	var title := Label.new()
-	title.text = "Movement tuning (P to hide)"
+	title.text = "Controls & movement tuning (P to hide)"
 	v.add_child(title)
+
+	# Control scheme. WHY it's not a MovementTuning value: the scheme is the
+	# PLAYER's choice (saved in their settings), not a game-feel value that
+	# belongs in a preset.
+	var crow := HBoxContainer.new()
+	v.add_child(crow)
+	var cl := Label.new()
+	cl.text = "Controls"
+	cl.custom_minimum_size.x = 80
+	crow.add_child(cl)
+	_scheme = OptionButton.new()
+	_scheme.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scheme.focus_mode = Control.FOCUS_NONE
+	for i in Controls.SCHEMES.size():
+		_scheme.add_item(Controls.SCHEMES[i])
+		if Controls.SCHEMES[i] == Controls.current:
+			_scheme.select(i)
+	_scheme.item_selected.connect(_on_scheme_selected)
+	crow.add_child(_scheme)
+	_scheme_keys = Label.new()
+	_scheme_keys.modulate = Color(0.75, 0.8, 0.9)
+	_scheme_keys.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(_scheme_keys)
+	_show_scheme_keys()
 
 	var top := HBoxContainer.new()
 	v.add_child(top)
@@ -80,18 +114,31 @@ func _build_shell() -> void:
 	top2.add_child(_button("Save as", _save_as))
 
 	_status = Label.new()
-	_status.add_theme_font_size_override("font_size", 11)
+	_status.add_theme_font_size_override("font_size", TEXT_SIZE)
 	_status.modulate = Color(0.7, 0.9, 0.7)
 	v.add_child(_status)
 
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.custom_minimum_size = Vector2(340, 480)
+	scroll.custom_minimum_size = Vector2(340, 300)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	v.add_child(scroll)
 	_rows = VBoxContainer.new()
 	_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_rows)
+
+
+func _on_scheme_selected(idx: int) -> void:
+	Controls.set_scheme(Controls.SCHEMES[idx])
+	_show_scheme_keys()
+	_status.text = "Controls: %s (saved, also used next time)" % Controls.current
+
+
+## A one-look summary of the scheme's main keys, read from the live
+## Input Map so it's always the truth.
+func _show_scheme_keys() -> void:
+	_scheme_keys.text = Controls.fill(
+		"Move {move}   Jump {jump}\nAttack {attack}   Dash {dash}\nShot {shoot}   Pick up {pickup}   Help {help}")
 
 
 func _button(text: String, cb: Callable) -> Button:
@@ -134,7 +181,7 @@ func _add_slider(key: String, prop: Dictionary) -> void:
 	var name_label := Label.new()
 	name_label.text = key.replace("_", " ")
 	name_label.custom_minimum_size.x = 170
-	name_label.add_theme_font_size_override("font_size", 11)
+	name_label.add_theme_font_size_override("font_size", TEXT_SIZE)
 	name_label.clip_text = true
 	name_label.tooltip_text = key
 	name_label.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -156,7 +203,7 @@ func _add_slider(key: String, prop: Dictionary) -> void:
 	row.add_child(s)
 	var val := Label.new()
 	val.custom_minimum_size.x = 52
-	val.add_theme_font_size_override("font_size", 11)
+	val.add_theme_font_size_override("font_size", TEXT_SIZE)
 	val.text = _fmt(s.value)
 	row.add_child(val)
 	s.value_changed.connect(func(x: float):
@@ -171,7 +218,7 @@ func _add_check(key: String) -> void:
 	var t: Resource = player.tuning
 	var c := CheckBox.new()
 	c.text = key.replace("_", " ")
-	c.add_theme_font_size_override("font_size", 11)
+	c.add_theme_font_size_override("font_size", TEXT_SIZE)
 	c.focus_mode = Control.FOCUS_NONE
 	c.button_pressed = t.get(key)
 	c.toggled.connect(func(on: bool):
@@ -187,7 +234,7 @@ func _add_vector(key: String) -> void:
 	var l := Label.new()
 	l.text = key.replace("_", " ")
 	l.custom_minimum_size.x = 170
-	l.add_theme_font_size_override("font_size", 11)
+	l.add_theme_font_size_override("font_size", TEXT_SIZE)
 	row.add_child(l)
 	var boxes := []
 	for axis in 2:

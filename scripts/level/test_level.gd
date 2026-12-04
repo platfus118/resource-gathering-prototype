@@ -33,8 +33,12 @@ extends Node2D
 
 @export_group("HUD")
 ## The controls card (top left). It fades out after `help_visible_time`
-## seconds; H brings it back (and hides it again).
-@export_multiline var help_text: String = "Move  A / D        Jump  Space  (hold in the air: parachute)        Drop through  S + Space\nPick  X / click  (hit things in mid-air to pogo)        Shot  C  (hold W to aim up)        Dash  Shift\nTalk  E        Restart  R        Next level  N        Fullscreen  F  (Esc: window)        Controls  H"
+## seconds; the help key brings it back (and hides it again).
+## Words in {braces} are filled with the CURRENT keys (see
+## scripts/game/controls.gd), so the card is right in WASD and Classic:
+## {move} {jump} {attack} {dash} {shoot} {interact} {down} {up} {help},
+## or any action name from the Input Map, like {reset_level}.
+@export_multiline var help_text: String = "Move  {move}        Jump  {jump}  (hold in the air: parachute)        Drop through  {down} + {jump}\nPick  {attack}  (hit things in mid-air to pogo)        Shot  {shoot}  (hold {up} to aim up)        Dash  {dash}\nTalk  {interact}        Restart  {reset_level}        Next level  {switch_level}        Fullscreen  {toggle_fullscreen}  (Esc: window)        Controls  {help}"
 ## Extra line shown only when you run from the Godot editor (dev keys).
 @export_multiline var dev_help_text: String = "Dev (editor only):  P tuning panel   Tab inventory   O post FX"
 ## Seconds the controls card stays before fading. 0 = always visible.
@@ -118,7 +122,7 @@ func _add_build_label() -> void:
 	var l := Label.new()
 	l.text = "%s  build %s" % [ProjectSettings.get_setting("application/config/name", ""),
 		ProjectSettings.get_setting("application/config/version", "0")]
-	l.add_theme_font_size_override("font_size", 11)
+	l.add_theme_font_size_override("font_size", 16)   # pixel font: only 16, 32, 48.. are crisp (README: UI text)
 	l.modulate = Color(1, 1, 1, 0.45)
 	l.anchor_left = 1.0
 	l.anchor_right = 1.0
@@ -126,7 +130,7 @@ func _add_build_label() -> void:
 	l.anchor_bottom = 1.0
 	l.offset_left = -300
 	l.offset_right = -10
-	l.offset_top = -22
+	l.offset_top = -26
 	l.offset_bottom = -6
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	layer.add_child(l)

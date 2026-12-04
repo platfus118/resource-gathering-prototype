@@ -19,7 +19,11 @@ signal damaged(amount: float)
 @export var tuning: CyclopsTuning
 
 @export_group("Look")
-@export var iris_color: Color = Color(0.25, 0.55, 1.0)
+@export var iris_color: Color = Color(0.32, 0.45, 0.62)
+## He's blind: the pupil is a dim, milky grey instead of black...
+@export var pupil_color: Color = Color(0.5, 0.53, 0.6)
+## ...with a cloudy film over the iris (alpha = how cloudy; 0 = none).
+@export var film_color: Color = Color(0.85, 0.88, 0.92, 0.3)
 @export var charge_color: Color = Color(1.0, 0.2, 0.15)
 @export var look_distance: float = 16.0
 @export var look_speed: float = 6.0
@@ -27,10 +31,16 @@ signal damaged(amount: float)
 @export var muzzle_offset: Vector2 = Vector2(0, 10)
 
 var is_open := false
+## The boss sets this to where the giant GUESSES you are (he's blind), and
+## the pupil looks there. Unset (use_guess false) = look at the player.
+var guess_point := Vector2.ZERO
+var use_guess := false
 var is_charging := false
 var _player: Node2D
 var _lid_tween: Tween
 var _knock_tween: Tween
+var _flash: Polygon2D
+var _flash_tween: Tween
 
 @onready var visual: Node2D = $Visual
 @onready var iris: Node2D = $Visual/Iris
@@ -41,11 +51,15 @@ var _knock_tween: Tween
 
 func _ready() -> void:
 	if tuning == null:
-		tuning = load("res://tuning/cyclops_default.tres")
+		tuning = load("res://tuning/cyclops/cyclops_default.tres")
 	collision_layer = 0
 	collision_mask = 0
 	if iris is Polygon2D:
 		(iris as Polygon2D).color = iris_color
+	var pupil := iris.get_node_or_null("Pupil") as Polygon2D
+	if pupil:
+		pupil.color = pupil_color
+	_add_film()
 	glow.modulate.a = 0.0
 	_set_lids(0.0)
 
@@ -140,18 +154,77 @@ func _physics_process(delta: float) -> void:
 	# While charging it stares straight out (centre), otherwise it tracks you.
 	var want := Vector2.ZERO
 	if not is_charging:
-		want = (_player.global_position + Vector2(0, -24) - global_position).limit_length(look_distance)
+		var at := guess_point if use_guess else _player.global_position + Vector2(0, -24)
+		# to_local: the head turns and tilts, so "toward you" is measured in
+		# the eye's own space
+		want = to_local(at).limit_length(look_distance)
 	iris.position = iris.position.lerp(want, 1.0 - exp(-look_speed * delta))
 
 
+## Same hit feedback as the small eyes (and the same tuning values): a
+## positional wiggle, a red silhouette, then white blinks.
 func _knock(dir: float) -> void:
+	if dir == 0.0:
+		dir = 1.0 if randf() < 0.5 else -1.0
 	if _knock_tween:
 		_knock_tween.kill()
-	visual.position = Vector2(-dir * 4, -6)
-	visual.modulate = Color(2, 2, 2)
+	var amp := tuning.hit_wiggle_strength
+	var swings := maxi(tuning.hit_wiggle_swings, 1)
+	var step := maxf(tuning.hit_wiggle_time, 0.05) / swings
+	visual.position = Vector2(dir * amp, 0)
 	_knock_tween = create_tween()
-	_knock_tween.tween_property(visual, "position", Vector2.ZERO, 0.2).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
-	_knock_tween.parallel().tween_property(visual, "modulate", Color.WHITE, 0.15)
+	for i in swings:
+		var k := 1.0 - float(i + 1) / swings
+		var side := -dir if i % 2 == 0 else dir
+		_knock_tween.tween_property(visual, "position", Vector2(side * amp * k, 0), step).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_knock_tween.tween_property(visual, "position", Vector2.ZERO, 0.03)
+	_blink()
+
+
+func _blink() -> void:
+	if _flash == null:
+		_flash = Polygon2D.new()
+		_flash.name = "HitFlash"
+		var pts := PackedVector2Array()
+		for i in 32:
+			pts.append(Vector2.from_angle(TAU * i / 32.0) * 48.0)
+		_flash.polygon = pts
+		visual.add_child(_flash)   # last child = on top
+	if _flash_tween:
+		_flash_tween.kill()
+	var white := Color(1, 1, 1, tuning.hit_flash_alpha)
+	var on := maxf(tuning.hit_flash_on_time, 0.01)
+	_flash_tween = create_tween()
+	if tuning.hit_red_flash_time > 0.0:
+		_flash.color = Color(tuning.hit_red_color, tuning.hit_flash_alpha)
+		_flash.visible = true
+		_flash_tween.tween_interval(tuning.hit_red_flash_time)
+	for i in maxi(tuning.hit_flash_blinks, 1):
+		_flash_tween.tween_callback(func():
+			_flash.color = white
+			_flash.visible = true)
+		_flash_tween.tween_interval(on)
+		_flash_tween.tween_callback(func(): _flash.visible = false)
+		_flash_tween.tween_interval(on)
+
+
+## The milky film: a soft disc over the iris (made in code; it moves with
+## the iris because it's the iris's child, drawn on top of the pupil).
+func _add_film() -> void:
+	if film_color.a <= 0.0 or iris.get_node_or_null("Film"):
+		return
+	var film := Polygon2D.new()
+	film.name = "Film"
+	film.color = film_color
+	var pts := PackedVector2Array()
+	for i in 24:
+		pts.append(Vector2.from_angle(TAU * i / 24.0) * 15.0)
+	film.polygon = pts
+	iris.add_child(film)
+	# keep the shine on top of the film
+	var shine := iris.get_node_or_null("Shine")
+	if shine:
+		iris.move_child(shine, -1)
 
 
 func _set_lids(open_amount: float) -> void:

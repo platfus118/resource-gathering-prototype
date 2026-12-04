@@ -1,13 +1,9 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://dc1ase50o60y1"]
 
-[ext_resource type="Script" path="res://scripts/boss/cyclops_eye.gd" id="1_wl6mc"]
+[ext_resource type="Script" uid="uid://biy6n8cac1fc" path="res://scripts/boss/cyclops_eye.gd" id="1_wl6mc"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_feenp"]
 radius = 28.0
-
-[sub_resource type="Curve" id="Curve_dc58u"]
-_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.6), 0.0, 0.0, 0, 0]
-point_count = 2
 
 [node name="CyclopsEye" type="StaticBody2D" unique_id=1045779490]
 collision_layer = 8
@@ -16,16 +12,6 @@ script = ExtResource("1_wl6mc")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=992769210]
 shape = SubResource("CircleShape2D_feenp")
-
-[node name="Stem" type="Line2D" parent="." unique_id=2105305681]
-z_index = -1
-points = PackedVector2Array(0, -20, 0, -150)
-width = 16.0
-width_curve = SubResource("Curve_dc58u")
-default_color = Color(0.42, 0.3, 0.42, 1)
-joint_mode = 2
-begin_cap_mode = 2
-end_cap_mode = 2
 
 [node name="Visual" type="Node2D" parent="." unique_id=1221434838]
 

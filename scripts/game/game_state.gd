@@ -96,6 +96,7 @@ var _changing := false
 func _ready() -> void:
 	# Put the player's saved control scheme in place before any level runs.
 	Controls.load_saved()
+	preload("res://scripts/ui/app_settings.gd").load_saved()   # volume / mute
 	# A full-screen black rectangle on top of everything, for fades.
 	var layer := CanvasLayer.new()
 	layer.layer = 100
@@ -116,8 +117,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		var on := DisplayServer.window_get_vsync_mode() != DisplayServer.VSYNC_DISABLED
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED if on else DisplayServer.VSYNC_ENABLED)
 	# F = fullscreen, Escape = back to a normal window.
-	# (Escape only does this while fullscreen, so it stays free for a pause
-	# menu or closing panels later.)
+	# (Escape only does this while fullscreen, and in a level the PauseMenu
+	# autoload takes Escape first, so there Escape = pause. Settings has a
+	# Fullscreen checkbox for leaving it.)
 	if event.is_action_pressed("toggle_fullscreen"):
 		_to_fullscreen()
 	elif event.is_action_pressed("exit_fullscreen") and _is_fullscreen():

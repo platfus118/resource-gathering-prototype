@@ -38,7 +38,7 @@ extends Node2D
 ## scripts/game/controls.gd), so the card is right in WASD and Classic:
 ## {move} {jump} {attack} {dash} {shoot} {interact} {down} {up} {help},
 ## or any action name from the Input Map, like {reset_level}.
-@export_multiline var help_text: String = "Move  {move}        Jump  {jump}  (hold in the air: parachute)        Drop through  {down} + {jump}\nPick  {attack}  (hit things in mid-air to pogo)        Shot  {shoot}  (hold {up} to aim up)        Dash  {dash}\nTalk  {interact}        Restart  {reset_level}        Next level  {switch_level}        Fullscreen  {toggle_fullscreen}  (Esc: window)        Controls  {help}"
+@export_multiline var help_text: String = "Move  {move}        Jump  {jump}  (hold in the air: parachute)        Drop through  {down} + {jump}\nPick  {attack}  (hit things in mid-air to pogo)        Shot  {shoot}  (hold {up} to aim up)        Dash  {dash}\nTalk  {interact}        Restart  {reset_level}        Next level  {switch_level}        Fullscreen  {toggle_fullscreen}        Pause  Esc        Controls  {help}"
 ## Extra line shown only when you run from the Godot editor (dev keys).
 @export_multiline var dev_help_text: String = "Dev (editor only):  P tuning panel   Tab inventory   O post FX"
 ## Seconds the controls card stays before fading. 0 = always visible.

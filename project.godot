@@ -12,7 +12,7 @@ config_version=5
 
 config/name="Diggy Doggy"
 config/version="0.1"
-run/main_scene="uid://bw3520cta5aer"
+run/main_scene="res://scenes/main_menu.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://icon.svg"
 
@@ -22,6 +22,7 @@ FX="*res://scripts/fx/fx.gd"
 GameState="*res://scripts/game/game_state.gd"
 Combo="*res://scripts/game/combo.gd"
 PostFX="*res://scenes/post_fx.tscn"
+PauseMenu="*res://scripts/ui/pause_menu.gd"
 
 [display]
 

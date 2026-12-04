@@ -1,0 +1,9 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/ore_node.tscn" id="1"]
+[ext_resource type="Resource" path="res://items/copper_ore.tres" id="2"]
+
+[node name="CopperVein" instance=ExtResource("1")]
+ore_item = ExtResource("2")
+vein_color = Color(0.88, 0.52, 0.3, 1)
+radius = 34.0

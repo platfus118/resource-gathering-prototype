@@ -100,7 +100,7 @@ func _draw() -> void:
 	draw_rect(r, Color(0.12, 0.1, 0.08), false, 2.0)
 	if item == null:
 		if is_hand:
-			draw_string(get_theme_default_font(), Vector2(6, size.y - 8), "hand", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1, 1, 1, 0.3))
+			draw_string(get_theme_default_font(), Vector2(6, size.y - 8), "hand", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.3))
 		return
 	if item.icon:
 		draw_texture_rect(item.icon, r.grow(-5), false)
@@ -114,4 +114,4 @@ func _draw() -> void:
 		draw_rect(ir, item.color)
 	# RuneScape style yellow amount in the top-left corner for stacks
 	if item.stackable:
-		draw_string(get_theme_default_font(), Vector2(3, 13), str(amount), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 1, 0.2))
+		draw_string(get_theme_default_font(), Vector2(3, 15), str(amount), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 0.2))

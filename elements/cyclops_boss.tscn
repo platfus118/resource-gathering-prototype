@@ -1,0 +1,122 @@
+[gd_scene format=3 uid="uid://dd330rw5wba78"]
+
+[ext_resource type="Script" uid="uid://bqaejci5j0iab" path="res://scripts/boss/cyclops_boss.gd" id="1_2251h"]
+[ext_resource type="Resource" uid="uid://daxkllbwitxak" path="res://tuning/cyclops/cyclops_default.tres" id="2_jjss4"]
+[ext_resource type="PackedScene" path="res://scenes/boss/cyclops_main_eye.tscn" id="3_oly2q"]
+[ext_resource type="PackedScene" uid="uid://dc1ase50o60y1" path="res://elements/cyclops_eye.tscn" id="4_e1ub5"]
+[ext_resource type="Script" uid="uid://bkwicpiqwts2x" path="res://scripts/boss/cyclops_spike_floor.gd" id="5_vdr1k"]
+[ext_resource type="Script" uid="uid://b76k42saadbvj" path="res://scripts/boss/cyclops_nipple.gd" id="6_nipl"]
+
+[node name="CyclopsBoss" type="Node2D" unique_id=1122740726]
+script = ExtResource("1_2251h")
+tuning = ExtResource("2_jjss4")
+
+[node name="GiantClip" type="Polygon2D" parent="." unique_id=1873450040]
+z_index = -6
+clip_children = 1
+color = Color(1, 1, 1, 1)
+polygon = PackedVector2Array(-768, -900, 768, -900, 768, 8, -768, 8)
+
+[node name="Giant" type="Node2D" parent="GiantClip" unique_id=1873450030]
+
+[node name="Body" type="Node2D" parent="GiantClip/Giant" unique_id=2057006148]
+
+[node name="Torso" type="Polygon2D" parent="GiantClip/Giant/Body" unique_id=1873450021]
+color = Color(0.22500001, 0.1875, 0.255, 1)
+polygon = PackedVector2Array(-400, -330, -330, -400, 330, -400, 400, -330, 440, 0, 450, 96, -450, 96, -440, 0)
+
+[node name="Belly" type="Polygon2D" parent="GiantClip/Giant/Body" unique_id=1873450022]
+color = Color(0.2, 0.165, 0.23, 1)
+polygon = PackedVector2Array(-150, -120, -60, -150, 60, -150, 150, -120, 200, -40, 210, 96, -210, 96, -200, -40)
+
+[node name="Shoulders" type="Polygon2D" parent="GiantClip/Giant/Body" unique_id=2023291427]
+color = Color(0.22500001, 0.1875, 0.255, 1)
+polygon = PackedVector2Array(430, -330, 424.706, -303.40613, 408.9543, -277.4671, 383.1328, -252.82162, 347.87732, -230.0765, 304.0559, -209.79184, 252.74767, -192.46712, 195.21591, -178.52888, 132.8773, -168.32039, 67.26682, -162.09299, 2.6329906e-14, -160, -67.26682, -162.09299, -132.8773, -168.32039, -195.21591, -178.52888, -252.74767, -192.46712, -304.0559, -209.79184, -347.87732, -230.0765, -383.1328, -252.82162, -408.9543, -277.4671, -424.706, -303.40613, -430, -330, -424.706, -356.59387, -408.9543, -382.5329, -383.1328, -407.17838, -347.87732, -429.9235, -304.0559, -450.20816, -252.74767, -467.5329, -195.21591, -481.47113, -132.8773, -491.67963, -67.26682, -497.907, -7.898972e-14, -500, 67.26682, -497.907, 132.8773, -491.67963, 195.21591, -481.47113, 252.74767, -467.5329, 304.0559, -450.20816, 347.87732, -429.9235, 383.1328, -407.17838, 408.9543, -382.5329, 424.706, -356.59387)
+
+[node name="HeadRig" type="Node2D" parent="GiantClip/Giant" unique_id=1873450031]
+
+[node name="Head" type="Polygon2D" parent="GiantClip/Giant/HeadRig" unique_id=2133731717]
+color = Color(0.3, 0.25, 0.34, 1)
+polygon = PackedVector2Array(230, -500, 227.16832, -467.14877, 218.743, -435.10645, 204.9315, -404.662, 186.07391, -376.5651, 162.63457, -351.50757, 135.19061, -330.10645, 104.417816, -312.8886, 71.073906, -300.27814, 35.979927, -292.58545, 1.4083438e-14, -290, -35.979927, -292.58545, -71.073906, -300.27814, -104.417816, -312.8886, -135.19061, -330.10645, -162.63457, -351.50757, -186.07391, -376.5651, -204.9315, -404.662, -218.743, -435.10645, -227.16832, -467.14877, -230, -500, -227.16832, -532.85126, -218.743, -564.89355, -204.9315, -595.338, -186.07391, -623.43494, -162.63457, -648.49243, -135.19061, -669.89355, -104.417816, -687.1114, -71.073906, -699.72186, -35.979927, -707.41455, -4.2250315e-14, -710, 35.979927, -707.41455, 71.073906, -699.72186, 104.417816, -687.1114, 135.19061, -669.89355, 162.63457, -648.49243, 186.07391, -623.43494, 204.9315, -595.338, 218.743, -564.89355, 227.16832, -532.85126)
+
+[node name="Cheeks" type="Polygon2D" parent="GiantClip/Giant/HeadRig" unique_id=211171611]
+color = Color(0.27, 0.225, 0.306, 1)
+polygon = PackedVector2Array(190, -390, 186.3492, -372.44186, 175.53711, -355.5585, 157.97923, -339.9987, 134.3503, -326.36038, 105.55834, -315.16772, 72.709854, -306.85083, 37.06716, -301.7293, 1.1634145e-14, -300, -37.06716, -301.7293, -72.709854, -306.85083, -105.55834, -315.16772, -134.3503, -326.36038, -157.97923, -339.9987, -175.53711, -355.5585, -186.3492, -372.44186, -190, -390, -186.3492, -407.55814, -175.53711, -424.4415, -157.97923, -440.0013, -134.3503, -453.63962, -105.55834, -464.83228, -72.709854, -473.14917, -37.06716, -478.2707, -3.4902433e-14, -480, 37.06716, -478.2707, 72.709854, -473.14917, 105.55834, -464.83228, 134.3503, -453.63962, 157.97923, -440.0013, 175.53711, -424.4415, 186.3492, -407.55814)
+
+[node name="Brow" type="Polygon2D" parent="GiantClip/Giant/HeadRig" unique_id=166572334]
+color = Color(0.19500001, 0.1625, 0.221, 1)
+polygon = PackedVector2Array(-120, -595, 0, -620, 120, -595, 90, -570, 0, -588, -90, -570)
+
+[node name="Mouth" type="Polygon2D" parent="GiantClip/Giant/HeadRig" unique_id=1690656611]
+color = Color(0.12, 0.06, 0.1, 1)
+polygon = PackedVector2Array(80, -370, 76.08452, -365.67377, 64.72136, -361.771, 47.02282, -358.67377, 24.72136, -356.6852, 4.898587e-15, -356, -24.72136, -356.6852, -47.02282, -358.67377, -64.72136, -361.771, -76.08452, -365.67377, -80, -370, -76.08452, -374.32623, -64.72136, -378.229, -47.02282, -381.32623, -24.72136, -383.3148, -1.469576e-14, -384, 24.72136, -383.3148, 47.02282, -381.32623, 64.72136, -378.229, 76.08452, -374.32623)
+
+[node name="MainEye" parent="GiantClip/Giant/HeadRig" unique_id=626522622 instance=ExtResource("3_oly2q")]
+position = Vector2(0, -479)
+
+[node name="Nipples" type="Node2D" parent="GiantClip/Giant" unique_id=1873450024]
+
+[node name="NippleL" type="StaticBody2D" parent="GiantClip/Giant/Nipples" unique_id=1873450025]
+position = Vector2(-115, -118)
+collision_layer = 8
+collision_mask = 0
+script = ExtResource("6_nipl")
+
+[node name="NippleR" type="StaticBody2D" parent="GiantClip/Giant/Nipples" unique_id=1873450026]
+position = Vector2(114, -118)
+collision_layer = 8
+collision_mask = 0
+script = ExtResource("6_nipl")
+
+[node name="RocksClip" type="Polygon2D" parent="." unique_id=1873450041]
+z_index = -5
+clip_children = 1
+color = Color(1, 1, 1, 1)
+polygon = PackedVector2Array(-768, -900, 768, -900, 768, 8, -768, 8)
+
+[node name="Rocks" type="Node2D" parent="RocksClip" unique_id=1873450032]
+
+[node name="RockL" type="Polygon2D" parent="RocksClip/Rocks" unique_id=1873450033]
+color = Color(0.15, 0.13, 0.16, 1)
+polygon = PackedVector2Array(-780, 96, -780, -240, -700, -300, -610, -270, -540, -330, -430, -280, -380, 96)
+
+[node name="RockMidL" type="Polygon2D" parent="RocksClip/Rocks" unique_id=1873450034]
+color = Color(0.13, 0.115, 0.145, 1)
+polygon = PackedVector2Array(-460, 96, -440, -250, -360, -310, -250, -290, -170, -340, -60, -300, -20, 96)
+
+[node name="RockMidR" type="Polygon2D" parent="RocksClip/Rocks" unique_id=1873450035]
+color = Color(0.14, 0.12, 0.15, 1)
+polygon = PackedVector2Array(-40, 96, -10, -310, 90, -350, 180, -300, 280, -330, 380, -260, 420, 96)
+
+[node name="RockR" type="Polygon2D" parent="RocksClip/Rocks" unique_id=1873450036]
+color = Color(0.15, 0.13, 0.16, 1)
+polygon = PackedVector2Array(380, 96, 400, -280, 500, -320, 590, -260, 690, -310, 780, -230, 780, 96)
+
+[node name="Eyes" type="Node2D" parent="." unique_id=1271724063]
+
+[node name="Eye1" parent="Eyes" unique_id=1045779490 instance=ExtResource("4_e1ub5")]
+position = Vector2(-380, -140)
+stem_length = 250.0
+
+[node name="Eye2" parent="Eyes" unique_id=1472338203 instance=ExtResource("4_e1ub5")]
+position = Vector2(-160, -270)
+
+[node name="Eye3" parent="Eyes" unique_id=1882809740 instance=ExtResource("4_e1ub5")]
+position = Vector2(160, -270)
+
+[node name="Eye4" parent="Eyes" unique_id=1547884077 instance=ExtResource("4_e1ub5")]
+position = Vector2(380, -140)
+stem_length = 250.0
+
+[node name="SpikeFloor" type="Node2D" parent="." unique_id=632222790]
+z_index = 3
+script = ExtResource("5_vdr1k")
+
+[node name="Projectiles" type="Node2D" parent="." unique_id=1665271043]
+
+[node name="CeilingSpikes" type="Node2D" parent="." unique_id=1873450023]
+z_index = 3
+position = Vector2(0, -703)
+script = ExtResource("5_vdr1k")
+points_down = true
+label = "CEILING SPIKES (main eye open, phase 2+)"

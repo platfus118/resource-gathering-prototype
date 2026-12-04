@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/elements/npc.gd" id="1"]
+
+[node name="CryingGirl" type="Node2D"]
+script = ExtResource("1")
+npc_name = "Crying Little Girl"
+lines = PackedStringArray("My diggy doggy... he... [shake rate=18 level=4](sniff)[/shake]...", "He is stuck... [wave amp=18 freq=3]stuck up there[/wave], please... [shake rate=18 level=4](sniff)[/shake]", "[wave amp=12 freq=2]...bring my Schlongus back[/wave]", "*The crying little girl puts her head in her hands and continues crying.")
+facing = -1

@@ -1,0 +1,29 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/elements/spiked_potato.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/elements/enemy_body.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/elements/hazard_area.gd" id="3"]
+
+[sub_resource type="CircleShape2D" id="1"]
+radius = 24.0
+
+[node name="SpikedPotato" type="Node2D"]
+script = ExtResource("1")
+
+[node name="Body" type="StaticBody2D" parent="."]
+position = Vector2(0, -18)
+collision_layer = 8
+collision_mask = 0
+script = ExtResource("2")
+
+[node name="HitShape" type="CollisionShape2D" parent="Body"]
+shape = SubResource("1")
+
+[node name="Hazard" type="Area2D" parent="Body"]
+collision_layer = 32
+collision_mask = 2
+monitorable = false
+script = ExtResource("3")
+
+[node name="HurtShape" type="CollisionShape2D" parent="Body/Hazard"]
+shape = SubResource("1")

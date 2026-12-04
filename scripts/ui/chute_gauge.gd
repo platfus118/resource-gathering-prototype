@@ -55,4 +55,4 @@ func _draw() -> void:
 	draw_rect(bar, Color(1, 1, 1, 0.35), false, 1.0)
 	var font := get_theme_default_font()
 	var label := "%.1fs" % player.chute if t > 0.0 else "empty"
-	draw_string(font, Vector2(bar.end.x + 8, bar.end.y), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
+	draw_string(font, Vector2(bar.end.x + 8, bar.end.y), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)

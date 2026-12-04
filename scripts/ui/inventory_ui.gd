@@ -22,7 +22,13 @@ var _shift_painting := false
 var _painted := {}
 
 
+## Start with the inventory closed (Tab / I opens it).
+@export var start_hidden: bool = true
+
+
 func _ready() -> void:
+	if start_hidden:
+		visible = false
 	# Wait one frame so the Player exists and has run its _ready().
 	await get_tree().process_frame
 	player = get_tree().get_first_node_in_group("player")

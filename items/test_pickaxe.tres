@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"test_pickaxe"
+display_name = "Iron Pickaxe"
+description = "Mines ore. Useless on trees (acorns only)."
+color = Color(0.78, 0.81, 0.86, 1)
+world_size = Vector2(20, 16)
+is_tool = true
+tool_type = &"pickaxe"
+tool_damage = 6.0
+tool_reach = 52.0
+tool_hit_height = 60.0
+max_targets = 1
+head_shape = 1
+handle_length = 38.0
+head_size = Vector2(19, 12)

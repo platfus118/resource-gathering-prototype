@@ -5,6 +5,164 @@ trees that fall with physics, items you vacuum up, and a RuneScape-style
 inventory with a hand slot. All art is placeholder shapes (Polygon2D), so
 you can swap in sprites later without touching gameplay code.
 
+## Test level + level editor (F5 starts here now)
+`scenes/test_level.tscn` is the main scene: a test course for the core
+mechanics, with every ability switched on from the start (no skill tree,
+no darkness). Tal's mine is untouched (`scenes/mine.tscn`, F6 on it).
+
+**Controls in the test level**
+
+Two keyboard schemes. **WASD is the default**; switch in the tuning panel
+(**P** > Controls dropdown). The choice is saved and used next time.
+
+| Action | WASD (default) | Classic |
+|---|---|---|
+| Move | A / D | Left / Right (A / D work too) |
+| Jump / parachute (hold in the air) | H | Space |
+| Pick swing (pogo off things in the air) | G or left click | X, J or left click |
+| **Secondary shot** (1s cooldown) | **K** or **X**, hold **W** to fire up | **C**, hold **Up/W** to fire up |
+| Dash | Shift | Shift / L |
+| Pick up (hold) | L | Z / K |
+| Talk / use | E or W | E, W or Up |
+| Drop through a wooden platform | S + Jump | Down + Jump |
+| Controls card on/off | ? | H |
+| Stats readout | ` | G |
+
+Same in both: **P** tuning panel, **F** fullscreen, **O** post FX, **R**
+restart, **N** next level, **Tab** inventory.
+
+How it works (`scripts/game/controls.gd`): the game only ever asks about
+*actions* ("is `jump` pressed?"), never keys. A scheme just swaps which keys
+belong to which action while the game runs. **Classic is whatever is in
+Project Settings > Input Map**, so edit keys there and Classic follows; WASD
+is a small table at the top of `controls.gd`. The choice is saved in
+`user://settings.cfg` (the player's app-data folder), which also works in an
+exported build. The controls card text uses `{jump}`, `{attack}`... which are
+filled with the current keys, so it's never out of date.
+
+**Player feel: `tuning/default.tres`.** Every movement number (run, air,
+jump, coyote, apex, glide, dash, swing, pogo, shot, flinch) lives in one
+`MovementTuning` resource. The Player in the test level points at it
+(Inspector > Tuning). Why a resource: it's a file, so you can duplicate it
+into presets (floaty.tres, snappy.tres...) and swap them by dragging.
+Press **P** while playing: sliders for every value, applied instantly.
+**Save** writes them back to the .tres, **Save as** makes a new preset
+in `tuning/`, **Revert** throws away unsaved changes. A Player with no
+tuning file (Tal's mine) just uses its own Inspector values.
+
+**Death:** ground spikes (painted spike tiles and the Spikes element) kill:
+you fly off screen spinning and "Press R to try again" appears; R puts you
+back on the spawn point. Tune it under *Death* on the Player.
+
+**Damage = flinch.** Enemies and spike blocks call `Player.take_damage()`: you lose
+almost all momentum, can't steer for `flinch_time` (0.4s), then blink
+(invincible) until `flinch_invuln_time` (1s). Falling out of the level
+bounds puts you back on the spawn point.
+
+### Building a level
+Start from `scenes/blank_level.tscn` (FileSystem > right click > Duplicate,
+give it a name): an empty 60x34-tile room with a floor, border walls, a
+spawn point, the Player, the UI and the tuning panel already set up.
+1. **Size = what you paint.** `LevelBounds` draws an orange outline around
+   every tile on the Walls and Platforms layers, so to make the level bigger
+   you just paint further out (the label shows the size in tiles). In the game
+   the camera stops at that outline, falling past it respawns you, and the
+   `Background` rectangle stretches to fill it. (Untick `fit_to_tiles` on
+   LevelBounds to type a fixed size instead.)
+   **Tile size:** levels use `level/tileset_64.tres` (64px tiles: rock wall,
+   wooden platform, bumpy back wall, plain back wall, plain solid wall). The
+   older `level/tileset.tres` is the 32px set the test course uses. Swapping
+   a level's tileset is just the `Tile Set` field on its Walls and Platforms
+   layers; no code depends on the tile size (spikes read it from Walls).
+   The last 4 tiles in the 64px set are **spikes** (up, down, left, right):
+   paint them on the Walls layer like anything else. They don't block you,
+   they kill you (their collision is on physics layer 8, which the Player
+   checks for but doesn't stand on).
+2. **Walls and floors:** select the `Walls` TileMapLayer, open the
+   **TileMap** panel at the bottom, pick the grey rock tile and paint.
+   **Platforms:** select the `Platforms` layer and paint the wooden tile:
+   you can jump up through them and Down + Jump drops through.
+   Why two layers: platforms sit on their own physics layer (7), so
+   dropping through one can never drop you through a wall.
+3. **Elements:** the **Elements Shelf** panel (right side, under the
+   Inspector) has a button for each scene in `elements/`. **Drag** one into
+   the 2D view to drop it where you let go (select `Elements` in the Scene
+   tree first so it lands under it), or **click** it to drop it at the centre
+   of the view, snapped to the grid. Ctrl+Z undoes. Pan the 2D view with the
+   middle mouse button, Space + drag, or two fingers on a trackpad.
+   **Snap selected to grid** tidies things up. Turn on the editor's own grid
+   snap too (the magnet icons in the 2D toolbar; set the grid step to 32 or 16
+   in the ⋮ menu next to them) so dragging snaps.
+   To make a new element, save a scene into `elements/` and press Refresh.
+
+| Element | What it does | Knobs (Inspector) |
+|---|---|---|
+| Spawn Point | where you start and respawn. Only one: clicking it again moves it | |
+| Copper Vein | the normal pogo vein (no gating) | same as Tal's veins |
+| Timed Vein | on/off on a timer. The ring shows the time left, it flickers before switching off | `on_time`, `off_time`, `time_offset` (put two veins out of step), `warn_time` |
+| Spikes | a strip of spikes to put on a floor, wall or ceiling | `length_tiles`, `facing`, `spike_height` |
+| Spike Block | a solid block with spikes on every side | `size_tiles`, `hurt_margin` |
+| Spiked Potato | static enemy, wobbles and scoots a little around its spot. (Enemies: the pick only gives a small hop off them; the shot stuns them, and only a stunned enemy can be pogoed) | `wiggle_*`, `wander_radius`, `wander_interval`, `stun_time` |
+| Fly | moves between its **PointA** and **PointB** (expand the Fly in the Scene tree, select a point and drag it; each fly in a level has its own route) | `hold_time`, `speed`, `smooth`, `start_delay` |
+| Crying Girl / Schlongus | NPCs: walk up and press E to talk. Lines are typed in the Inspector, one per box; start a line with `*` for narration | `npc_name`, `lines`, `look`, `facing`, `talk_range` |
+| Lever + Switch Ore | the dock places both, already connected. Shoot the lever to switch the ore on for a few seconds (it flickers before it goes); shoot again to restart it | Switch Ore: `on_time` (seconds on, 0 = plain on/off switch), `warn_time` (flicker). Lever: `targets` (add more ores), `starts_on` |
+
+Enemies can be pogo'd with the pick (they're on the same layer as veins) and
+get stunned by a pick hit or the shot, but they still hurt to touch.
+
+**Darkness:** the mine's darkness (its CanvasModulate) now has
+`scripts/level/darkness.gd`, which hides it in the editor and switches it on
+only when the game runs. The test level has one too with `dark_in_game` off.
+
+**How it's built (and why)**
+* `scripts/elements/`: one script per element. Spikes, potato and fly all
+  use one `HazardArea` (layer 6), so "touching this hurts" is one rule in one
+  place. Elements with `@tool` draw themselves in the editor, which is why you
+  see spikes and the fly route while editing.
+* `TimedVein` and `SwitchOre` *extend* `OreNode`: same drops and set rules
+  as Tal's veins, with a timer or a switch on top.
+* The lever doesn't know what a switch ore is: it calls `trigger()` (timed things) or `toggle()` on its
+  targets, so anything with a `toggle()` (a door, a platform) can be wired
+  to it later.
+* `addons/level_elements/` is the dock (an editor plugin). Project > Project
+  Settings > Plugins turns it on or off.
+* Physics layers now: 1 world, 2 player, 3 items, 4 resources (veins, trees,
+  enemies), 5 shootables (levers), 6 hazards, 7 platforms.
+
+## Boss test: "My precious eyes" (the Blind Cyclops)
+
+Open `scenes/boss/cyclops_boss_level.tscn` and press Run Current Scene (Cmd+R on the Mac).
+
+* **Phases:** 1 = only the small eyes, the giant hides behind the rocks.
+  2 (75% HP) = he rises, his name card shows, his head starts searching
+  for you, nipples become bounce pads. 3 (40%) = spike floor + main eye
+  volleys. 4 (25%) = main eye stays open.
+* **The boss** is one scene, `elements/cyclops_boss.tscn` (also in the Level
+  Elements dock). Its origin is the middle of the arena floor. Inside it:
+  `GiantClip/Giant` (Body, HeadRig = head + face + MainEye, Nipples),
+  `RocksClip/Rocks`, `Eyes/Eye1..4`, `SpikeFloor` (set its `width` to the
+  arena), `CeilingSpikes` and `Projectiles`. The two `...Clip` nodes are
+  masks: only what's inside their rectangle is drawn (so the sunk giant
+  and the falling rocks never show under the floor). Swap any polygon for
+  your own Sprite2D in the same spot.
+* **Moving the eyes for good:** open `elements/cyclops_boss.tscn` and drag
+  them there (every level using the boss gets the change). Each eye has a
+  `stem_length`. An extra `elements/cyclops_eye.tscn` dropped anywhere in
+  the level joins the fight too (the eyes find the boss through a group).
+* **Tuning:** every timer, HP and damage number is in
+  `tuning/cyclops/cyclops_default.tres` (click it, edit in the Inspector). While
+  playing from the editor, **B** opens a live panel with the same values,
+  Save/Revert, presets, and jump buttons (Phase 2/3/4, Volley, Kill eye).
+  `start_hp_fraction` = start the fight already in a later phase;
+  untick `spike_floor_kills` to make the spikes pop you up instead of
+  killing you while you test.
+* **How it's split:** `cyclops_eye.gd` / `cyclops_main_eye.gd` know HOW to
+  open, look, charge, attack, get hurt and die. `cyclops_boss.gd` decides
+  WHEN (which eye, which phase). The eyes are layer-4 bodies like veins, so
+  the player's own pogo code bounces off them unchanged.
+* The boss emits `defeated` when it dies: that's the hook for the room
+  transition later.
+
 ## Vertical slice: Pogo Mining (branch `vertical-slice`)
 F5 now starts in the mine, which is rebuilt as a short handcrafted tower
 (the forest is untouched, through the door at the bottom).
@@ -74,20 +232,20 @@ The level is generated by a small script (vein/ledge lists by hand), but
 it's plain nodes in `mine.tscn`, so move things in the editor freely.
 
 ## Run it
-Open the project in Godot 4.7, press **F5** (main scene is `scenes/main.tscn`).
+Open the project in Godot 4.7, press **F5** (main scene is `scenes/test_level.tscn`).
 
 | Action | Keys |
 |---|---|
 | Move | A / D or Left / Right |
-| Jump (hold for higher) | Space or C |
+| Jump (hold for higher) | Space |
 | Interact (furnace) | E, W or Up |
 | Attack: tap, or **hold to charge** (no charge in the mine) | X, J or left click |
 | Pick up (hold to vacuum several) | Z or K |
 | Toggle inventory | Tab or I |
 | Restart level | R |
 | Enter a door (mine entrance) | Up or W (Interact) |
-| Fullscreen | F11 |
-| Post-FX on/off (compare) | F2 |
+| Fullscreen | F |
+| Post-FX on/off (compare) | O |
 | Debug: plant a tree where you stand | T |
 
 Inventory: **click** a tool to wield it, **click the hand slot** to unwield.
@@ -274,7 +432,7 @@ scripts/
 - **Grain, vignette, chromatic aberration:** one shader, `resources/shaders/post_fx.gdshader`,
   drawn by the `PostFX` autoload (`scenes/post_fx.tscn`). Open that scene, select **Effect**,
   and tune the values under Material > Shader Parameters. Each one has a 0 = off.
-  It sits on CanvasLayer 90: above the game and UI, below the scene-fade (100) so fades stay clean black.
+  It sits on CanvasLayer 2: above the game world but BELOW the UI (layer 10), combo text and tuning panel, so text stays crisp and readable.
 - **Why one full-screen shader:** it reads back the finished frame (`hint_screen_texture`)
   and adjusts it in one pass, which is cheap and means nothing in the game needs to know about it.
 
@@ -289,6 +447,25 @@ scripts/
 The whole game and UI use `resources/fonts/runescape_uf.ttf`, set in
 Project Settings > GUI > Theme > Custom Font. Swap the file there to change it.
 
+### UI text: why the sizes are 16, 32, 48
+This is a pixel font drawn on a **16 px grid** (each font "pixel" is 1/16 of
+the size). At size 16 one font pixel = one screen pixel; at 32 it's exactly
+2x2. At any other size (11, 13, 28...) some font pixels get squeezed to
+nothing and others doubled, so letters look uneven and crunchy, and the game
+then scales the whole 1280x720 picture up 3x, which makes that 3x more
+visible. So:
+
+* Screen text (HUD, panels, dialogue, titles) uses **16, 32 or 48** only.
+* The font's Import settings have **Antialiasing: None, Hinting: None,
+  Subpixel Positioning: Disabled**. Antialiasing adds grey half-pixels at
+  the letter edges, which turn into blur when scaled up; a pixel font wants
+  hard edges.
+* Text in the **world** (damage numbers, signs) is zoomed by the camera
+  (1.5x), so 32 is the crisp size there (2 x 1.5 = 3 screen pixels per font
+  pixel); 16 x 1.5 = 1.5 can't be crisp.
+* The combo grades keep their sizes in the table but get rounded to the
+  nearest 16 when drawn.
+
 ## Known placeholder stuff / next ideas
 * Tool swing is code-driven rotation. When you have animations, drive the
   `ToolPivot` with an AnimationPlayer instead and call `_perform_hit()` from
@@ -300,3 +477,17 @@ Project Settings > GUI > Theme > Custom Font. Swap the file there to change it.
 * The window opens maximized and renders at 3840x2160 with a 1280x720
   base, so everything is scaled 3x and stays crisp. Change it in Project
   Settings > Display > Window.
+
+## Making a Mac build
+
+1. Once: Editor > Manage Export Templates > Download and Install (Godot needs
+   these to build a game; about 1 GB).
+2. Project > Export > pick **macOS** > Export Project. It writes
+   `builds/Diggy Doggy.zip` (the `builds/` folder is ignored by git).
+3. Send the zip. It's ad-hoc signed (not with an Apple developer account),
+   so the first launch needs System Settings > Privacy & Security >
+   Open Anyway.
+
+In a build the dev keys (P tuning, Tab inventory, T debug tree) are off.
+Each test level has a `dev_tools_in_build` switch to keep them. The game's
+name and build number are in Project Settings > Application > Config.

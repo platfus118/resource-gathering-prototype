@@ -1,0 +1,63 @@
+[gd_scene format=4 uid="uid://bw3520cta5aer"]
+
+[ext_resource type="Script" uid="uid://iq60iw4kvhna" path="res://scripts/level/test_level.gd" id="1_v88k4"]
+[ext_resource type="Script" uid="uid://b7vfnik5vjn4y" path="res://scripts/level/darkness.gd" id="2_e2odl"]
+[ext_resource type="TileSet" uid="uid://ddfd3ptgxtrcw" path="res://level/tileset_64.tres" id="3_esjgf"]
+[ext_resource type="Script" uid="uid://chue0hndlu162" path="res://scripts/level/level_bounds.gd" id="4_ef72f"]
+[ext_resource type="PackedScene" path="res://elements/spawn_point.tscn" id="5_g8wil"]
+[ext_resource type="PackedScene" uid="uid://dd330rw5wba78" path="res://elements/cyclops_boss.tscn" id="6_ho67r"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="7_tijle"]
+[ext_resource type="Resource" path="res://items/pickaxe.tres" id="8_yba0q"]
+[ext_resource type="Resource" path="res://tuning/default.tres" id="9_bqwgv"]
+[ext_resource type="PackedScene" path="res://scenes/ui.tscn" id="10_5eew7"]
+[ext_resource type="Script" uid="uid://cvs06axxt14eq" path="res://scripts/ui/tuning_panel.gd" id="11_defm8"]
+
+[node name="CyclopsBossLevel" type="Node2D" unique_id=1309780558]
+script = ExtResource("1_v88k4")
+level_number = "Boss"
+level_title = "My precious eyes"
+dev_help_text = "Dev (editor only):  P tuning panel   B boss tuning   Tab inventory   O post FX"
+
+[node name="Darkness" type="CanvasModulate" parent="." unique_id=145216483]
+visible = false
+color = Color(0.05, 0.045, 0.07, 1)
+script = ExtResource("2_e2odl")
+dark_in_game = false
+
+[node name="Background" type="Polygon2D" parent="." unique_id=1220257]
+z_index = -10
+color = Color(0.17, 0.15, 0.18, 1)
+polygon = PackedVector2Array(0, 128, 1536, 128, 1536, 960, 0, 960)
+
+[node name="Walls" type="TileMapLayer" parent="." unique_id=308039270]
+tile_map_data = PackedByteArray("AAAAAAIAAAAAAAAAAAAAAAMAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAUAAAAAAAAAAAAAAAYAAAAAAAAAAAAAAAcAAAAAAAAAAAAAAAgAAAAAAAAAAAAAAAkAAAAAAAAAAAAAAAoAAAAAAAAAAAAAAAsAAAAAAAAAAAAAAAwAAAAAAAAAAAAAAA0AAAAAAAAAAAAAAA4AAAAAAAAAAAABAA4AAAAAAAAAAAACAA4AAAAAAAAAAAADAA4AAAAAAAAAAAAEAA4AAAAAAAAAAAAFAA4AAAAAAAAAAAAGAA4AAAAAAAAAAAAHAA4AAAAAAAAAAAAIAA4AAAAAAAAAAAAJAA4AAAAAAAAAAAAKAA4AAAAAAAAAAAALAA4AAAAAAAAAAAAMAA4AAAAAAAAAAAANAA4AAAAAAAAAAAAOAA4AAAAAAAAAAAAPAA4AAAAAAAAAAAAQAA4AAAAAAAAAAAARAA4AAAAAAAAAAAASAA4AAAAAAAAAAAATAA4AAAAAAAAAAAAUAA4AAAAAAAAAAAAVAA4AAAAAAAAAAAAWAA4AAAAAAAAAAAAXAA4AAAAAAAAAAAAXAAIAAAAAAAAAAAAXAAMAAAAAAAAAAAAXAAQAAAAAAAAAAAAXAAUAAAAAAAAAAAAXAAYAAAAAAAAAAAAXAAcAAAAAAAAAAAAXAAgAAAAAAAAAAAAXAAkAAAAAAAAAAAAXAAoAAAAAAAAAAAAXAAsAAAAAAAAAAAAXAAwAAAAAAAAAAAAXAA0AAAAAAAAAAAABAAIAAAAAAAAAAAACAAIAAAAAAAAAAAADAAIAAAAAAAAAAAAEAAIAAAAAAAAAAAAFAAIAAAAAAAAAAAAGAAIAAAAAAAAAAAAHAAIAAAAAAAAAAAAIAAIAAAAAAAAAAAAJAAIAAAAAAAAAAAAKAAIAAAAAAAAAAAALAAIAAAAAAAAAAAAMAAIAAAAAAAAAAAANAAIAAAAAAAAAAAAOAAIAAAAAAAAAAAAPAAIAAAAAAAAAAAAQAAIAAAAAAAAAAAARAAIAAAAAAAAAAAASAAIAAAAAAAAAAAATAAIAAAAAAAAAAAAUAAIAAAAAAAAAAAAVAAIAAAAAAAAAAAAWAAIAAAAAAAAAAAA=")
+tile_set = ExtResource("3_esjgf")
+
+[node name="Platforms" type="TileMapLayer" parent="." unique_id=1810931673 groups=["one_way_platforms"]]
+tile_set = ExtResource("3_esjgf")
+
+[node name="LevelBounds" type="Node2D" parent="." unique_id=779439171 node_paths=PackedStringArray("walls")]
+script = ExtResource("4_ef72f")
+size_tiles = Vector2i(60, 34)
+tile_size = 64
+walls = NodePath("../Walls")
+
+[node name="Elements" type="Node2D" parent="." unique_id=1503125200]
+
+[node name="SpawnPoint" parent="Elements" unique_id=1994019765 instance=ExtResource("5_g8wil")]
+position = Vector2(200, 896)
+
+[node name="CyclopsBoss" parent="Elements" unique_id=1122740726 instance=ExtResource("6_ho67r")]
+position = Vector2(768, 896)
+
+[node name="Player" parent="." unique_id=934499943 instance=ExtResource("7_tijle")]
+position = Vector2(200, 896)
+collision_mask = 65
+starting_hand_item = ExtResource("8_yba0q")
+kill_y = 100000.0
+tuning = ExtResource("9_bqwgv")
+
+[node name="UI" parent="." unique_id=1939845621 instance=ExtResource("10_5eew7")]
+
+[node name="TuningPanel" type="CanvasLayer" parent="." unique_id=2057868926]
+script = ExtResource("11_defm8")
